@@ -13,4 +13,6 @@
     <string name="history_empty">Pages you visit will show up here</string>
     <string name="search_suggestion">%1$s - Google Search</string>
     <string name="dismiss_search">Close search</string>
+    <string name="page_menu">Page menu</string>
+    <string name="close_menu">Close menu</string>
 </resources>

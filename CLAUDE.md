@@ -6,7 +6,7 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 
 ## How to work with the owner
 - The owner is a beginner with Git, Gradle and Android tooling. Explain what you're doing in plain language, briefly.
-- Work in phases (SPEC §14). For each phase: give a short plan first, build it, make sure it compiles, **commit**, then summarise what changed and what to test on the phone.
+- Work in phases (SPEC §14). For each phase: give a short plan first, then build it, **install it on the owner's phone** (`.\gradlew.bat installDebug`, phone on USB), add a short "what to test" list for the phase to `TESTING.md`, **commit**, and summarise what changed and what to test.
 - **Don't start the next phase until the owner says go.**
 - Ask only about choices that are hard to undo. Otherwise pick the sensible default and note it.
 - **[CONFIRM]** items in the spec: build the stated default, keep it easy to change, and list it in the summary.
@@ -49,17 +49,18 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Updating GeckoView: change `geckoview` in `libs.versions.toml`. The newest stable version is listed at `https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml`.
 
 ## Current status
-- **Phase 2 done** (search card). Waiting for the owner's "go" for Phase 3.
+- **Phase 3 done** (bottom bar, hide on scroll, loading bar, search → page morph). Waiting for the owner's "go" for Phase 4.
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
-- Code layout: `engine/` (GeckoEngine = the one runtime, Favicons), `browser/` (BrowserTab = one GeckoSession + `StateFlow<PageState>`, BrowserViewModel, UrlInput), `data/` (Room: BenDatabase, history), `search/` (SearchViewModel, GoogleSuggestions), `ui/browser/`, `ui/search/` (one composable per file), `ui/theme/Motion.kt` (shared springs/fades).
-- Placeholders to replace: `TempBottomBar` (→ real bottom bar, Phase 3), `PageProgressBar` (→ gradient loading bar, Phase 3), `EmptyPage` (→ easter egg page, Phase 4), icons in `res/drawable/ic_*.xml` (Material Icons, swap for Material Symbols).
+- Code layout: `engine/` (GeckoEngine = the one runtime, Favicons), `browser/` (BrowserTab = one GeckoSession + `StateFlow<PageState>`, BrowserViewModel, UrlInput), `data/` (Room: BenDatabase, history), `search/` (SearchViewModel, GoogleSuggestions), `ui/browser/`, `ui/search/`, `ui/common/` (one composable per file), `ui/theme/Motion.kt` (shared springs/fades).
+- Placeholders to replace: `TempPageMenu` (→ real page menu, Phase 5), `TabStackButton` placeholders (→ thumbnails + opens switcher, Phase 4), `EmptyPage` (→ easter egg page, Phase 4), icons in `res/drawable/ic_*.xml` (Material Icons, swap for Material Symbols).
 - Room schema JSON is exported to `app/schemas/`. Commit it. Bump the DB version and add a migration when tables change.
 
 ## Known issues
 - Back with no page history leaves the app (Android default). SPEC §7.6 wants the tab switcher. That comes in Phase 4.
 - Links that open a new window load in the same tab for now (single tab). They get a real new tab in Phase 4.
 - The search card's "new search" mode loads in the current tab until Phase 4 adds tabs.
-- The search → page morph (SPEC §5.6) isn't built yet. It's in Phase 3. For now the card just slides away.
+- The loading bar stays on the bottom bar's edge even with the page menu open. SPEC §7.2 moves it to the menu card's top edge (Phase 5).
+- The morph is an approximation of a shared-element transform: the card grows to full screen, then fades to reveal the page. If the new page hasn't painted yet, the old page shows briefly during the fade.
 - Nothing is saved yet: closing the app forgets the page (session restore is Phase 4). History *is* saved.
 - Favicons: GeckoView has no favicon API. Ben fetches `<site>/favicon.ico` through the engine (anonymous). Sites that only declare icons with `<link rel=icon>` get a letter badge. A more accurate fix is a small built-in extension that reads the page's icon links (Phase 6 or 10).
 
@@ -73,3 +74,6 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-21: Phase 2: search-suggestion rows use a magnifier icon, not Google's "G" (SPEC §5.4 asks for the G). Easy to swap.
 - 2026-11-21: Phase 2: [CONFIRM] the search pill's second icon (Arc's "eyes") is left out. "Auto-Open Keyboard" is hard-wired ON until Phase 9.
 - 2026-11-21: Phase 2: the temporary bar has a + button (new search) and its address pill opens edit mode, standing in for the real + (Phase 3) and page-menu pill (Phase 5).
+- 2026-11-21: Phase 3: hide on scroll uses GeckoView's dynamic toolbar. The page fills down to the screen bottom, and the bar floats over it. `setDynamicToolbarMaxHeight(bar height)` plus `setVerticalClipping(-visible bar px)` run every frame, so the page never re-lays out while the bar slides. Direction comes from `ScrollDelegate.onScrollChanged`: any change hides/shows it, and the top of the page always shows it.
+- 2026-11-21: Phase 3: the bar also hides while typing into a page (keyboard up) and while the search card or page menu is open. When hidden, the loading bar stays visible at the screen's bottom edge.
+- 2026-11-21: Phase 3: ^ opens a small temporary page menu (address, back, forward, reload) so navigation isn't lost before Phase 5.

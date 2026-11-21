@@ -11,6 +11,7 @@ import org.mozilla.geckoview.GeckoSession.ContentDelegate
 import org.mozilla.geckoview.GeckoSession.NavigationDelegate
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
 import org.mozilla.geckoview.GeckoSession.ProgressDelegate
+import org.mozilla.geckoview.GeckoSession.ScrollDelegate
 
 /**
  * One tab: a [GeckoSession] plus a [StateFlow] of its [PageState].
@@ -22,6 +23,8 @@ class BrowserTab(runtime: GeckoRuntime) {
 
     private val _state = MutableStateFlow(PageState())
     val state: StateFlow<PageState> = _state.asStateFlow()
+
+    private var lastScrollY = 0
 
     init {
         session.navigationDelegate = object : NavigationDelegate {
@@ -53,7 +56,8 @@ class BrowserTab(runtime: GeckoRuntime) {
         session.progressDelegate = object : ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
                 // Clear the old title so it isn't saved against the new page's address.
-                _state.update { it.copy(isLoading = true, progress = 0, title = "") }
+                _state.update { it.copy(isLoading = true, progress = 0, title = "", scrolledDown = false) }
+                lastScrollY = 0
             }
 
             override fun onProgressChange(session: GeckoSession, progress: Int) {
@@ -68,6 +72,27 @@ class BrowserTab(runtime: GeckoRuntime) {
         session.contentDelegate = object : ContentDelegate {
             override fun onTitleChange(session: GeckoSession, title: String?) {
                 _state.update { it.copy(title = title.orEmpty()) }
+            }
+
+            // The page wants the bottom bar back (e.g. it focused an input).
+            override fun onShowDynamicToolbar(session: GeckoSession) {
+                _state.update { it.copy(scrolledDown = false) }
+            }
+        }
+
+        // Hide on scroll (SPEC §7.4): the slightest scroll down hides the bar, the slightest
+        // scroll up (or reaching the top) brings it back.
+        session.scrollDelegate = object : ScrollDelegate {
+            override fun onScrollChanged(session: GeckoSession, scrollX: Int, scrollY: Int) {
+                val delta = scrollY - lastScrollY
+                lastScrollY = scrollY
+                val scrolledDown = when {
+                    scrollY <= 0 -> false
+                    delta > 0 -> true
+                    delta < 0 -> false
+                    else -> return
+                }
+                _state.update { it.copy(scrolledDown = scrolledDown) }
             }
         }
 

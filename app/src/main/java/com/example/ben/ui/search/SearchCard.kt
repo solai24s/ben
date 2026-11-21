@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -27,6 +28,8 @@ import com.example.ben.search.Suggestion
  * The search card (SPEC §5): rounded bottom card with the search pill and, below it,
  * History (or suggestions while typing).
  *
+ * @param morphProgress 0 → 1 while the card grows into the page after submitting (SPEC §5.6):
+ *   the rounded corners straighten and the list fades out. Read only while drawing.
  * @param autoOpenKeyboard "Auto-Open Keyboard" setting (default ON; becomes a real setting in Phase 9).
  */
 @Composable
@@ -41,6 +44,7 @@ fun SearchCard(
     onVoice: (() -> Unit)?,
     modifier: Modifier = Modifier,
     contentModifier: Modifier = Modifier,
+    morphProgress: () -> Float = { 0f },
     autoOpenKeyboard: Boolean = true,
 ) {
     // Edit mode starts with the current URL, fully selected, so typing replaces it.
@@ -63,8 +67,13 @@ fun SearchCard(
     val showSuggestions = text.text.isNotBlank() && text.text != initialText
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                val corner = CornerRadius.toPx() * (1f - morphProgress())
+                shape = RoundedCornerShape(topStart = corner, topEnd = corner)
+                clip = true
+            },
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
@@ -92,8 +101,12 @@ fun SearchCard(
                 suggestions = suggestions,
                 onOpenUrl = onOpenUrl,
                 onSearch = onSubmit,
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .graphicsLayer { alpha = (1f - morphProgress() * 2.5f).coerceIn(0f, 1f) },
             )
         }
     }
 }
+
+private val CornerRadius = 32.dp

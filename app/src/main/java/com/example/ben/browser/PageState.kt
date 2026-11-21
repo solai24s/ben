@@ -9,6 +9,8 @@ data class PageState(
     val isLoading: Boolean = false,
     val canGoBack: Boolean = false,
     val canGoForward: Boolean = false,
+    /** The user last scrolled down the page, so the bottom bar should hide (SPEC §7.4). */
+    val scrolledDown: Boolean = false,
 ) {
     /** True before anything has been loaded (shows the empty placeholder). */
     val isBlank: Boolean get() = url.isEmpty() || url == "about:blank"
