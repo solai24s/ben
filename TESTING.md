@@ -232,3 +232,9 @@ Not tried on the phone yet: everything below needs your eyes.
 - [ ] Swipe the row sideways: it scrolls through all pins, with no stretch at the ends. Scrolling the page list up and down still works (and hides the keyboard).
 - [ ] Gaps between tiles are small (8dp), tiles are square, corners less rounded (16dp).
 - [ ] Long-press a pin → circled ✕ → tap it: the pin goes and the ones after it slide over.
+
+## Switcher zoom shows the whole page (v1.39)
+- [ ] Tap the tab stack: the page shrinks into its card showing the whole page the entire time. Nothing below the TEMTL (or above the title) is cut off or green during the zoom.
+- [ ] Tap a card (or Back): it grows back to full screen showing the whole page throughout, then becomes the live page with no visible jump.
+- [ ] The top strip fades from the page's colour to the green background as the card shrinks, and back as a tab opens (no sudden flash).
+- [ ] Swipe-to-close still works as before (flies off the top, neighbour slides in).

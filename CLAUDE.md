@@ -38,6 +38,7 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - **Macro tab / tab switcher**: horizontal recents-style carousel of all tabs.
 - **Easter egg page**: the zero-tabs empty state with Ben's mark on the gradient.
 - **Pin / pinned tab**: a saved page shown as a tile in the search card's Pinned section.
+- **TEMTL** ("tab ending macro tab line"): the bottom edge of a tab card in the tab switcher, where the page picture ends.
 
 ## Out of scope (do not build)
 - Sign-in, accounts, Arc Sync or any sync (and the monitor button that leads to it).
@@ -142,4 +143,5 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-22: Top strip: the page sits below statusBarsIgnoringVisibility ∪ displayCutout (top). Helper v1.3 reports the background colour at the page's top edge (elementsFromPoint at y=1, first background with alpha ≥ 0.5, adjusted for Force Dark's invert+hue-rotate) as {type:topColor}; BrowserTab stores it in PageState.topColor; the strip cross-fades to it (150ms), else Ben's surfaceContainer.
 - 2026-11-22: Easter egg page: the mark is in the exact centre (the 48dp drop from SPEC §4.2 removed at the owner's request).
 - 2026-11-22: Pinned is a sideways LazyRow (like Arc) inside the search list (now a LazyColumn): starts at the pill edge, bleeds to the screen edge, tile width = (row width - 16dp - 3 gaps) / 3.4, gaps 8dp, corners 16dp (measured on Arc: ~8dp gaps, ~16dp corners, 90dp tiles).
+- 2026-11-22: Switcher: the pager clipped the zooming card to its own area (everything below the TEMTL / above the title was cut during the zoom). The zooming card (entering until progress = 1; opening a tab after any scroll-to-page) is now drawn in the same overlay as the swiped card, with its pager copy hidden. The top strip fades from the page colour (alpha 1 - progress) inside the switcher.
 - 2026-11-21: Chapter 2: the pin-removal fade-up after tapping ✕ is kept (SPEC §6); only the wiggle is gone.

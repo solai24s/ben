@@ -20,11 +20,13 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +37,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -47,6 +52,7 @@ import com.example.ben.browser.BrowserTab
 import com.example.ben.engine.TabThumbnails
 import com.example.ben.ui.common.BenGradient
 import com.example.ben.ui.common.rememberHaptics
+import com.example.ben.ui.common.topStripInsets
 import com.example.ben.ui.theme.BenShapes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -64,9 +70,11 @@ import kotlin.math.sqrt
  * - Tap a card (or Back): it zooms back up to full screen and becomes the current tab.
  * - Swipe the centre card up to close it (fix spec §8). Only the release speed counts: let go
  *   while moving up and it carries on at that speed, speeding up, off the top of the screen;
- *   let go without upward movement and it springs back. The dragged card is drawn above the
- *   carousel so it's never cut off. Once it's gone, the right neighbour (else the left)
- *   slides into its place.
+ *   let go without upward movement and it springs back. Once it's gone, the right neighbour
+ *   (else the left) slides into its place.
+ *
+ * The carousel cuts off anything outside its own area, so a card that's zooming (entering,
+ * opening a tab) or being swiped away is drawn above it instead, with its carousel copy hidden.
  * - "Clear All Tabs" appears after the first close; it sends every card flying up.
  *
  * @param progress shared with the bottom bar: 0 = page full screen, 1 = carousel.
@@ -85,6 +93,7 @@ fun TabSwitcher(
     onCloseTab: (String) -> Unit,
     onClearAll: () -> Unit,
     onClosed: () -> Unit,
+    topStripColor: () -> Color = { Color.Transparent },
 ) {
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
@@ -110,6 +119,9 @@ fun TabSwitcher(
     val swipe = remember { Animatable(0f) } // the dragged card's vertical offset (0 or less)
     var swipingId by remember { mutableStateOf<String?>(null) }
     var flying by remember { mutableStateOf(false) }
+    var zoomingIn by remember { mutableStateOf(false) } // opening a tab: its card grows to full screen
+    // Entering: until the card has shrunk all the way into the carousel.
+    val zoomingOut by remember { derivedStateOf { progress.value < 1f } }
 
     // Enter: once the current tab's snapshot is loaded and its card is placed, zoom out.
     LaunchedEffect(Unit) {
@@ -125,6 +137,7 @@ fun TabSwitcher(
         val id = shown[index].id
         scope.launch {
             if (pager.currentPage != index) pager.animateScrollToPage(index)
+            zoomingIn = true
             onOpenTab(id)
             progress.animateTo(0f, spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow))
             fade.animateTo(0f, tween(durationMillis = 150))
@@ -143,6 +156,14 @@ fun TabSwitcher(
     ) {
         // Fully opaque from the first frame: the zooming card is the only picture of the page.
         BenGradient(Modifier.fillMaxSize())
+        // The top strip keeps the page's colour while the page fills the screen, and fades to
+        // the gradient as the card shrinks (and back as a tab opens), so it never flashes.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(topStripInsets())
+                .drawBehind { drawRect(topStripColor(), alpha = 1f - progress.value) },
+        )
 
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -219,6 +240,25 @@ fun TabSwitcher(
             }
         }
 
+        // Zoom between the card's resting place and the full page (0 = full page, 1 = card).
+        fun GraphicsLayerScope.zoom(isFocus: Boolean) {
+            val p = progress.value
+            val card = focusBounds
+            val page = pageBounds
+            if (isFocus && card != null && page != null && card.width > 0f) {
+                scaleX = lerp(page.width / card.width, 1f, p)
+                scaleY = lerp(page.height / card.height, 1f, p)
+                translationX = lerp(page.center.x - card.center.x, 0f, p)
+                translationY = lerp(page.center.y - card.center.y, 0f, p)
+            }
+            shape = RoundedCornerShape(BenShapes.tabCard * (if (isFocus) p else 1f))
+            clip = true
+        }
+
+        // The card drawn above the carousel right now, if any.
+        val overlayTab = shown.firstOrNull { it.id == swipingId }
+            ?: if (zoomingOut || zoomingIn) shown.getOrNull(pager.currentPage) else null
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -245,20 +285,7 @@ fun TabSwitcher(
                     height = cardHeight,
                     preloaded = if (shown[index].id == activeTabId) activeThumbnail else null,
                     chromeAlpha = { progress.value },
-                    cardLayer = {
-                        val p = progress.value
-                        val card = focusBounds
-                        val page = pageBounds
-                        if (isFocus && card != null && page != null && card.width > 0f) {
-                            // Zoom between the card's place and the full page.
-                            scaleX = lerp(page.width / card.width, 1f, p)
-                            scaleY = lerp(page.height / card.height, 1f, p)
-                            translationX = lerp(page.center.x - card.center.x, 0f, p)
-                            translationY = lerp(page.center.y - card.center.y, 0f, p)
-                        }
-                        shape = RoundedCornerShape(BenShapes.tabCard * (if (isFocus) p else 1f))
-                        clip = true
-                    },
+                    cardLayer = { zoom(isFocus) },
                     onCardPositioned = { if (isFocus) focusBounds = it },
                     flyAway = clearing,
                     flyDelayMs = minOf(abs(index - pager.currentPage), 2) * STAGGER_MS,
@@ -274,7 +301,7 @@ fun TabSwitcher(
                     modifier = Modifier.graphicsLayer {
                         translationX = if (index >= shiftFrom) shift.value else 0f
                         alpha = when {
-                            id == swipingId -> 0f // drawn above the carousel instead
+                            id == overlayTab?.id -> 0f // drawn above the carousel instead
                             !isFocus -> progress.value // neighbours fade in around the zoom
                             else -> 1f
                         }
@@ -297,22 +324,18 @@ fun TabSwitcher(
             }
         }
 
-        // The card being swiped, above everything, so it can travel off the top of the screen.
-        val swipingTab = shown.firstOrNull { it.id == swipingId }
-        val restingRect = focusBounds
-        if (swipingTab != null && restingRect != null) {
+        // The zooming or swiped card, above everything, so nothing cuts it off: it can fill the
+        // screen while zooming and travel off the top when swiped away.
+        if (overlayTab != null && focusBounds != null) {
             val titlePx = with(density) { TitleArea.toPx() }
             TabCard(
-                tab = swipingTab,
+                tab = overlayTab,
                 thumbnails = thumbnails,
                 width = cardWidth,
                 height = cardHeight,
-                preloaded = if (swipingTab.id == activeTabId) activeThumbnail else null,
-                chromeAlpha = { 1f },
-                cardLayer = {
-                    shape = RoundedCornerShape(BenShapes.tabCard)
-                    clip = true
-                },
+                preloaded = if (overlayTab.id == activeTabId) activeThumbnail else null,
+                chromeAlpha = { progress.value },
+                cardLayer = { zoom(isFocus = true) },
                 onCardPositioned = {},
                 flyAway = false,
                 flyDelayMs = 0,
@@ -322,9 +345,11 @@ fun TabSwitcher(
                 onSwipeStart = {},
                 onSwipe = {},
                 onSwipeEnd = {},
-                swipeOffset = { swipe.value },
+                swipeOffset = { if (overlayTab.id == swipingId) swipe.value else 0f },
+                // Exactly where the carousel's copy rests (its title row sits above the card).
                 modifier = Modifier.offset {
-                    IntOffset(restingRect.left.roundToInt(), (restingRect.top - titlePx).roundToInt())
+                    val rect = focusBounds ?: Rect.Zero
+                    IntOffset(rect.left.roundToInt(), (rect.top - titlePx).roundToInt())
                 },
             )
         }

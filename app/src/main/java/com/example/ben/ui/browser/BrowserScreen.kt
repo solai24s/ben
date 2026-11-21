@@ -24,9 +24,6 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -57,6 +54,7 @@ import com.example.ben.browser.BrowserViewModel
 import com.example.ben.engine.await
 import com.example.ben.search.SearchViewModel
 import com.example.ben.settings.SettingsViewModel
+import com.example.ben.ui.common.topStripInsets
 import com.example.ben.ui.menu.FindPill
 import com.example.ben.ui.menu.PageMenu
 import com.example.ben.ui.menu.PageMenuActions
@@ -243,9 +241,7 @@ fun BrowserScreen(
         // The strip where the (hidden) status bar would be: the page starts below it, so nothing
         // sits under the camera, and it takes the colour of the page's top edge so it looks like
         // part of the page. No page or no colour: Ben's own background.
-        val topStrip = WindowInsets.statusBarsIgnoringVisibility
-            .union(WindowInsets.displayCutout)
-            .only(WindowInsetsSides.Top)
+        val topStrip = topStripInsets()
         val benBackground = MaterialTheme.colorScheme.surfaceContainer
         val stripColor by animateColorAsState(
             targetValue = page.topColor?.takeIf { !page.isBlank && activeTab != null }?.let { Color(it) } ?: benBackground,
@@ -296,6 +292,7 @@ fun BrowserScreen(
                 onCloseTab = viewModel::closeTab,
                 onClearAll = viewModel::closeAllTabs,
                 onClosed = { switcherOpen = false },
+                topStripColor = { stripColor },
             )
         }
 
