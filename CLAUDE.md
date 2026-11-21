@@ -2,7 +2,7 @@
 
 Ben is a personal Android browser that copies Arc Search's mobile UX, built on GeckoView. One user, no sign-in, no sync, no AI.
 
-**`SPEC.md` is the source of truth for behaviour.** Read the relevant section before building anything. **Never read `SPEC.md` whole** (it's ~13k tokens): search it, or read only the lines/section you need. This file is only a summary plus a log of decisions.
+**`SPEC.md` is the source of truth for behaviour.** Read the relevant section before building anything. **Never read `SPEC.md` whole** (it's ~13k tokens): search it, or read only the lines/section you need. **`SPEC_PART2.md`** covers Phase 9 to the end (settings, archive, languages, clear data, polish) and takes over from SPEC §11/§14 for those phases. Search it the same way. This file is only a summary plus a log of decisions.
 
 ## How to work with the owner
 - The owner is a beginner with Git, Gradle and Android tooling. Explain what you're doing in plain language, briefly.
