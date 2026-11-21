@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Ben</string>
+    <string name="address_hint">Search or type a URL</string>
+    <string name="back">Back</string>
+    <string name="forward">Forward</string>
+    <string name="reload">Reload</string>
+    <string name="stop">Stop loading</string>
+    <string name="empty_page_hint">Type a URL or a search below</string>
 </resources>

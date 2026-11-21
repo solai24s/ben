@@ -49,12 +49,18 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Updating GeckoView: change `geckoview` in `libs.versions.toml`. The newest stable version is listed at `https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml`.
 
 ## Current status
-- **Phase 0 done** (setup + feasibility). Waiting for the owner's "go" for Phase 1.
+- **Phase 1 done** (working browser). Waiting for the owner's "go" for Phase 2.
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
+- Code layout: `engine/GeckoEngine` (the one runtime), `browser/` (BrowserTab = one GeckoSession + `StateFlow<PageState>`, BrowserViewModel, UrlInput), `ui/browser/` (one composable per file).
+- Phase 1 placeholders to replace: `AddressBar` (→ search card in Phase 2, bottom bar in Phase 3), `PageProgressBar` (→ gradient loading bar, Phase 3), `EmptyPage` (→ easter egg page, Phase 4), icons in `res/drawable/ic_*.xml` (Material Icons, swap for Material Symbols).
 
 ## Known issues
-- No phone was connected during Phase 0, so the app hasn't been installed yet. The current app is still the template "Hello Android" screen.
+- Back with no page history leaves the app (Android default). SPEC §7.6 wants the tab switcher. That comes in Phase 4.
+- Links that open a new window load in the same tab for now (single tab). They get a real new tab in Phase 4.
+- Nothing is saved yet: closing the app forgets the page (session restore is Phase 4).
 
 ## Decisions log
 - 2026-11-21: Packaged only `arm64-v8a` to keep the APK size down.
 - 2026-11-21: Kotlin bumped 2.2.10 → 2.4.21 and compileSdk to 37.2, both required by GeckoView 160.
+- 2026-11-21: Phase 1: dynamic colour only (no fallback palette), since minSdk 31 always has it. Window background uses `system_neutral1_10/900` so launch doesn't flash white.
+- 2026-11-21: Phase 1: no extra dependencies. The ViewModel comes from `by viewModels()` in the activity. Icons are local vector drawables, because the Compose icon libraries are no longer bundled with Material 3.

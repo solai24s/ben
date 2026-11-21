@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.Ben" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- The window colour shown before Compose draws. Uses the wallpaper (Material You)
+         neutral tone so there's no white flash on launch. Dark version: values-night. -->
+    <style name="Theme.Ben" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/system_neutral1_10</item>
+    </style>
 </resources>
