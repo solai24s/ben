@@ -21,7 +21,7 @@ enum class SearchEngine(
     Bing(
         label = "Bing",
         searchUrl = "https://www.bing.com/search?q=%s",
-        suggestUrl = "https://api.bing.com/osjson.aspx?query=%s",
+        suggestUrl = "https://www.bing.com/osjson.aspx?query=%s",
         homeUrl = "https://www.bing.com/",
     ),
     DuckDuckGo(

@@ -75,7 +75,7 @@ fun SearchCardList(
                     )
 
                     is Suggestion.Search -> SearchRow(
-                        text = stringResource(R.string.search_suggestion, suggestion.query),
+                        text = stringResource(R.string.search_suggestion, suggestion.query, suggestion.engine),
                         onClick = { onSearch(suggestion.query) },
                         icon = { SearchIcon() },
                     )

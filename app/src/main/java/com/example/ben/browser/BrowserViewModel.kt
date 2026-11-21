@@ -202,7 +202,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     /** Called with what the user typed or picked in the search card. */
     fun submit(input: String, inNewTab: Boolean) {
-        val url = UrlInput.toLoadableUrl(input) ?: return
+        val url = UrlInput.toLoadableUrl(input, appPrefs.current.searchEngine.searchUrl) ?: return
         val tab = activeTab.value
         if (inNewTab || tab == null) tabManager.newTab(url) else tab.load(url)
     }

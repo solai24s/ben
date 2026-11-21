@@ -121,6 +121,7 @@ private fun SettingsScreenContent(
     when (screen) {
         SettingsScreen.App -> AppSettingsScreen(viewModel, actions, onOpen, onBack)
         SettingsScreen.GlobalSiteSettings -> GlobalSiteSettingsScreen(viewModel, onBack)
+        SettingsScreen.SearchEngines -> SearchEnginesScreen(viewModel, onBack)
         else -> ComingSoonScreen(screen, onBack)
     }
 }

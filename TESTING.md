@@ -106,3 +106,10 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] Force Dark Theme off globally (phone in dark mode): white sites stay white on their next load; a site you set on in Site Settings still goes dark.
 - [ ] Block Trackers off globally, then on for one site in Site Settings: that site should still have tracker protection (hard to see; not checked on the phone yet).
 - [ ] Sites you switched off in Phase 8 are still off.
+
+## Phase 9, step 4: Search Engines (v1.18)
+- [ ] App Settings → Search Engines: Google, Bing, DuckDuckGo, Ecosia, Perplexity, Kagi, each with its site icon; ✓ on Google.
+- [ ] Tap another engine: the ✓ moves, and back in App Settings the Search Engines row shows its name.
+- [ ] + → type "weather": suggestions come from the new engine and say "… - <Engine> Search". Perplexity shows only your history/pins (it has no suggestions service).
+- [ ] Press Go: the results open on that engine's site.
+- [ ] Set it back to the engine you want.

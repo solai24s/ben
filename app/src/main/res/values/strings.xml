@@ -10,7 +10,7 @@
     <string name="clear">Clear</string>
     <string name="history">History</string>
     <string name="history_empty">Pages you visit will show up here</string>
-    <string name="search_suggestion">%1$s - Google Search</string>
+    <string name="search_suggestion">%1$s - %2$s Search</string>
     <string name="dismiss_search">Close search</string>
     <string name="page_menu">Page menu</string>
     <string name="close_menu">Close menu</string>
@@ -74,4 +74,5 @@
     <string name="coming_soon">This screen is being built in Phase 9.</string>
     <string name="no_downloads_app">No app to show downloads</string>
     <string name="global_site_settings_description">The default for every website. A site you change in its own Site Settings keeps its own choice.</string>
+    <string name="default_search_engine">Default Search Engine</string>
 </resources>
