@@ -136,4 +136,5 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-22: Favicon sizes matched to Arc (measured on the phone, 560dpi): History rows 24dp, Pinned tiles 20dp (owner asked for 20; Arc measures ~22dp).
 - 2026-11-22: Search card measured against Arc: labels, tiles and History favicons start at the pill's left edge (16dp); row highlight bleeds 8dp past the content. Pinned tiles square with 28dp gaps (~92dp on the phone; Arc ~90dp). History rows 56dp.
 - 2026-11-22: Search card: a finger scroll of the list hides the keyboard (NestedScrollConnection, UserInput only) but keeps the pill focused; a tap anywhere on the pill focuses it and shows the keyboard.
+- 2026-11-22: Pin bounce on the address pill is one spring (damping 0.5, MediumLow) with an outward velocity push (1.3/s, ~3.5% peak) instead of three chained springs, which felt jarring. Tune PILL_BOUNCE_PUSH / PillBounce in PageMenu.kt.
 - 2026-11-21: Chapter 2: the pin-removal fade-up after tapping ✕ is kept (SPEC §6); only the wiggle is gone.

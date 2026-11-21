@@ -132,12 +132,12 @@ fun PageMenu(
         val pullDown = Modifier.pullsCardDown(drag, enabled = !handingOver, onDismiss = onDismiss)
 
         // Pinning bounces the address pill (not the Pin button) with a tick (fix spec §5).
+        // One spring given an outward push: it swells (~3.5%), dips a touch and settles, in a
+        // single continuous motion.
         fun bouncePill() = scope.launch {
-            val bounce = spring<Float>(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium)
-            pillScale.animateTo(1.04f, bounce)
             haptics.tick()
-            pillScale.animateTo(0.98f, bounce)
-            pillScale.animateTo(1f, bounce)
+            pillScale.snapTo(1f)
+            pillScale.animateTo(1f, PillBounce, initialVelocity = PILL_BOUNCE_PUSH)
         }
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -249,6 +249,12 @@ fun PageMenu(
         }
     }
 }
+
+/** The address pill's bounce when pinning: soft, slightly springy. */
+private val PillBounce = spring<Float>(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow)
+
+/** How hard the bounce pushes the pill outward (scale per second); sets how big it swells. */
+private const val PILL_BOUNCE_PUSH = 1.3f
 
 /** How the card grows/shrinks between the menu and the 2/3 position. */
 private val CardResize = spring(

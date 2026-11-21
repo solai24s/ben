@@ -199,3 +199,6 @@ Not tried on the phone yet: everything below needs your eyes.
 - [ ] Open + (keyboard up) and drag the list: the keyboard goes away as soon as you scroll. What you typed stays in the pill.
 - [ ] Tap anywhere on the pill (on the text or the empty part): the keyboard comes back and you can keep typing.
 - [ ] Pulling the card down by its pill still works.
+
+## Pin bounce (v1.32)
+- [ ] ^ → Pin (on a page that isn't pinned): the address pill swells a little and settles back in one smooth, soft motion (no stop-start), with a tick as you tap.
