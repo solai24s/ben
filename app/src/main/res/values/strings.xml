@@ -76,4 +76,14 @@
     <string name="global_site_settings_description">The default for every website. A site you change in its own Site Settings keeps its own choice.</string>
     <string name="default_search_engine">Default Search Engine</string>
     <string name="archive_after_description">Tabs will automatically archive after…</string>
+    <string name="archive_section">Previously Archived Tabs</string>
+    <string name="archive_empty">No archived tabs</string>
+    <string name="archive_no_matches">No matching tabs</string>
+    <string name="archive_search_hint">Search archive</string>
+    <string name="search_archive">Search archive</string>
+    <string name="close_search">Close search</string>
+    <string name="remove_from_archive">Remove from archive</string>
+    <string name="clear_archive">Clear Archive</string>
+    <string name="clear_archive_body">These tabs will be permanently removed from your archive.</string>
+    <string name="archive_cleared">Archive cleared</string>
 </resources>

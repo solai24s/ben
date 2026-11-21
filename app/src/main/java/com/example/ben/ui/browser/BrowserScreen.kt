@@ -377,7 +377,18 @@ fun BrowserScreen(
             onOpen = { settingsStack = settingsStack + it },
             onBack = { settingsStack = settingsStack.dropLast(1) },
             viewModel = settingsViewModel,
-            actions = remember(viewModel) { SettingsActions(exportTabs = viewModel::exportTabs) },
+            actions = remember(viewModel) {
+                SettingsActions(
+                    exportTabs = viewModel::exportTabs,
+                    reopenArchived = { url, archiveId ->
+                        settingsViewModel.deleteArchived(archiveId)
+                        viewModel.submit(url, inNewTab = true)
+                        settingsStack = emptyList()
+                        switcherOpen = false
+                        scope.launch { switcherProgress.snapTo(0f) }
+                    },
+                )
+            },
         )
     }
 }

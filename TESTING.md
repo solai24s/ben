@@ -120,3 +120,12 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] Leave a tab unused longer than the chosen time (e.g. 12 hours overnight), then open Ben: that tab is gone from the switcher (it's in the Archive). Checked on the phone at start-up by backdating a tab.
 - [ ] The tab you were on when you left Ben is never archived when you come back to it.
 - [ ] Swiping a tab away or Clear All Tabs still sends them to the Archive (visible in step 6).
+
+## Phase 9, step 6: Archive screen (v1.20)
+- [ ] App Settings → Archive: small top bar (← "Archive" 🔍), "Previously Archived Tabs", newest first. Each row: round site icon, title, domain, 🗑.
+- [ ] 🗑 removes that row straight away (no question); the rows below slide up.
+- [ ] Tap a row: it opens as a new tab, settings close, and it's gone from the Archive.
+- [ ] 🔍: the title becomes a search field with the keyboard; typing filters by title and domain; ← or Back leaves search and shows everything again.
+- [ ] The red "Clear Archive" pill floats at the bottom; the last row can scroll above it.
+- [ ] Clear Archive → "Clear Archive / These tabs will be permanently removed from your archive." Dismiss (or tap outside / Back) does nothing. Confirm empties it, shows "Archive cleared", and the pill disappears.
+- [ ] Empty archive shows "No archived tabs".

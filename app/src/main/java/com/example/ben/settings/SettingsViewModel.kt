@@ -2,19 +2,38 @@ package com.example.ben.settings
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.ben.data.BenDatabase
+import com.example.ben.data.archive.ArchiveEntry
 import com.example.ben.data.SiteSwitch
 import com.example.ben.data.settings.AppPrefs
 import com.example.ben.data.settings.AppSettings
 import com.example.ben.data.settings.ArchiveAfter
 import com.example.ben.data.settings.SearchEngine
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** Data and actions for the settings screens (SPEC_PART2). */
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = AppPrefs.get(application)
+    private val archiveDao = BenDatabase.get(application).archiveDao()
 
     val settings: StateFlow<AppSettings> = prefs.settings
+
+    /** The Archive, newest first (SPEC_PART2 §5.3). */
+    val archive: StateFlow<List<ArchiveEntry>> = archiveDao.all()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun deleteArchived(id: Long) {
+        viewModelScope.launch { archiveDao.delete(id) }
+    }
+
+    fun clearArchive() {
+        viewModelScope.launch { archiveDao.deleteAll() }
+    }
 
     fun setSearchEngine(engine: SearchEngine) = prefs.setSearchEngine(engine)
     fun setArchiveAfter(after: ArchiveAfter) = prefs.setArchiveAfter(after)

@@ -38,6 +38,8 @@ val LocalSettingsMessage = staticCompositionLocalOf<(String) -> Unit> { {} }
 class SettingsActions(
     /** "Title — URL" for every open tab, one per line (Export Data). */
     val exportTabs: () -> String,
+    /** Reopens an archived page as a new tab, removes it from the Archive and shows the tab. */
+    val reopenArchived: (url: String, archiveId: Long) -> Unit,
 )
 
 /**
@@ -123,6 +125,7 @@ private fun SettingsScreenContent(
         SettingsScreen.GlobalSiteSettings -> GlobalSiteSettingsScreen(viewModel, onBack)
         SettingsScreen.SearchEngines -> SearchEnginesScreen(viewModel, onBack)
         SettingsScreen.ArchiveInactiveTabs -> ArchiveInactiveTabsScreen(viewModel, onBack)
+        SettingsScreen.Archive -> ArchiveScreen(viewModel, actions, onBack)
         else -> ComingSoonScreen(screen, onBack)
     }
 }
