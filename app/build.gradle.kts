@@ -18,7 +18,7 @@ android {
         minSdk = 31
         targetSdk = 37
         // Bump `revision` for every build installed on the phone: 1 → "1.01", 2 → "1.02", …
-        val revision = 7
+        val revision = 10
         versionCode = 100 + revision
         versionName = "1.%02d".format(revision)
 
@@ -45,6 +45,11 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    androidResources {
+        // Android's default skips asset folders starting with "_", but uBlock Origin keeps its
+        // texts in "_locales" and won't start without them. Same list as the default, minus that rule.
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
     }
 }
 

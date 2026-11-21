@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Ben helper",
-  "version": "1.0",
-  "description": "Built into Ben. Applies Ben's per-site page zoom. Makes no network requests.",
+  "version": "1.2",
+  "description": "Built into Ben. Applies Ben's per-site page zoom and Force Dark. Makes no network requests.",
   "browser_specific_settings": {
     "gecko": { "id": "helper@ben.local" }
   },

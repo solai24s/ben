@@ -8,9 +8,9 @@ import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.WebExtension
 
 /**
- * Ben's own built-in web extension ("Ben helper", in assets/extensions/ben-helper). GeckoView
- * has no page-zoom API, so Ben sends each page its zoom level over a native-messaging port
- * and the extension applies CSS zoom. Phase 8 will add per-site Force Dark the same way.
+ * Ben's own built-in web extension ("Ben helper", in assets/extensions/ben-helper). Ben sends
+ * each page its settings over a native-messaging port: the zoom level (GeckoView has no
+ * page-zoom API, so the extension applies CSS zoom) and whether to force a dark theme.
  */
 object BenHelper {
     const val NATIVE_APP = "ben"

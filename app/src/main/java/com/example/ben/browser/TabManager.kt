@@ -43,6 +43,7 @@ class TabManager(
     private val runtime: GeckoRuntime,
     database: BenDatabase,
     private val sitePrefs: SitePrefs,
+    private val isDarkMode: () -> Boolean,
     private val thumbnails: TabThumbnails,
     private val scope: CoroutineScope,
 ) {
@@ -181,6 +182,7 @@ class TabManager(
         id = id,
         runtime = runtime,
         sitePrefs = sitePrefs,
+        isDarkMode = isDarkMode,
         createdAt = createdAt,
         lastUsed = lastUsed,
         initialPage = page,

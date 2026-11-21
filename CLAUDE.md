@@ -51,7 +51,7 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Updating GeckoView: change `geckoview` in `libs.versions.toml`. The newest stable version is listed at `https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml`.
 
 ## Current status
-- **Phase 7 done** (Find in page). Version **1.07**. Waiting for the owner's "go" for Phase 8.
+- **Phase 8 built** (Site Settings + blocking). Version **1.10**. Ad blocking + per-site switch verified on the phone. The Force Dark fix (re-check after load) is installed but NOT yet verified on the phone. Phases 9-10 are on hold (owner's call).
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
 - Code layout:
   - `engine/`: GeckoEngine (the one runtime), BenHelper (built-in web extension in `assets/extensions/ben-helper`: per-site CSS zoom over native messaging), Favicons, TabThumbnails (WebP files in `filesDir/thumbnails`), GeckoResults (`await`).
@@ -100,3 +100,7 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-21: Phase 6: [CONFIRM] drag-to-reorder pins is not built. It would compete with long-press-for-✕. It could become "long-press then drag" later.
 - 2026-11-21: Phase 6: 1.05 crashed on typing (`ESCAPE ''` in the pin search SQL); fixed in 1.06. Room raw strings need exactly `ESCAPE ''`.
 - 2026-11-21: Phase 7: Find uses `SessionFinder` with FINDER_DISPLAY_HIGHLIGHT_ALL. Typing re-runs `find(text)`, and ⌃/⌄ call `find(null, backwards)`. While the keyboard is up, a transparent catcher over the page turns a page tap into "hide keyboard". The bottom bar hides while Find is open. Back is not intercepted (only ✕ closes Find); after navigation the query re-runs once the page stops loading.
+- 2026-11-21: Phase 8: uBlock Origin 1.76.6 is bundled in `assets/extensions/ublock` and patched by `tools/update-ublock.sh` (adds `tools/ublock/ben-bridge.js`, nativeMessaging + geckoViewAddons, turns cookie-notice lists on, English locale only). Block Ads off = uBO trusted site. Block Cookie Banners off = uBO `no-cosmetic-filtering` for the host (this also stops cosmetic ad hiding there). Network: uBO fetches the cookie lists on first run and refreshes its lists from its own list servers (allowed engine-fetch exception).
+- 2026-11-21: Phase 8: `androidResources.ignoreAssetsPattern` drops the default `<dir>_*` rule, because AAPT otherwise strips uBO's `_locales` and uBO refuses to load.
+- 2026-11-21: Phase 8: Block Trackers is Firefox "Standard" ETP (DEFAULT + STP + cryptomining + fingerprinting, total cookie protection). Per-site off = `StorageController.setPermission(PERMISSION_TRACKING, VALUE_ALLOW)`.
+- 2026-11-21: Phase 8: Force Dark (helper v1.2) uses a CSS invert filter on html, with images re-inverted. It only applies in phone dark mode and skips pages that are already dark (re-checked on load and on html/body theme changes). Bump the helper manifest version whenever content.js changes, or phones keep the old copy.

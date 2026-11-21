@@ -77,3 +77,10 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] With the keyboard down, the page scrolls and taps normally; the pill stays.
 - [ ] Only ✕ closes Find: the pill slides down and fades, highlights disappear, the bottom bar returns.
 - [ ] Go to another page while Find is open: the search runs again on the new page.
+
+## Phase 8: Site Settings + blocking (v1.10)
+- [ ] ^ → Site Settings: the same card shrinks a little and cross-fades (fast) to "Site Settings / <site> settings" with 4 switches (all on) and "Go to App Settings".
+- [ ] adblock-tester.com scores ~100/100. Turn Block Ads off there → reload shows ads, score drops (~40). Turn it back on → 100.
+- [ ] A site with a cookie banner (most news sites): banner hidden. Block Cookie Banners off for that site → banner returns.
+- [ ] Block Trackers off for a site → it reloads (Firefox tracking exception); on again → protected.
+- [ ] Phone in dark mode: a plain white site (info.cern.ch) turns dark; a site that's already dark stays as it is (readable). Force Dark off → original colours.

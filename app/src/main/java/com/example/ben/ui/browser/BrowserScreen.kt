@@ -81,6 +81,7 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
     val desktopMode by viewModel.desktopMode.collectAsState()
     val translationSupported by viewModel.translationSupported.collectAsState()
     val find by viewModel.find.collectAsState()
+    val siteSettings by viewModel.siteSettings.collectAsState()
     val pins by searchViewModel.pins.collectAsState()
     val history by searchViewModel.history.collectAsState()
     val suggestions by searchViewModel.suggestions.collectAsState()
@@ -278,6 +279,7 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
             zoomPercent = zoomPercent,
             desktopMode = desktopMode,
             showTranslate = translationSupported, // + "Allow Google Translate" setting in Phase 9
+            siteSettings = siteSettings,
             onDismiss = { menuOpen = false },
             actions = remember(viewModel) {
                 PageMenuActions(
@@ -310,8 +312,9 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
                     zoomIn = { viewModel.changeZoom(+1) },
                     zoomOut = { viewModel.changeZoom(-1) },
                     toggleDesktop = viewModel::toggleDesktopMode,
-                    siteSettings = {
-                        Toast.makeText(context, R.string.site_settings_coming, Toast.LENGTH_SHORT).show()
+                    setSiteSwitch = viewModel::setSiteSwitch,
+                    goToAppSettings = {
+                        Toast.makeText(context, R.string.settings_coming, Toast.LENGTH_SHORT).show()
                     },
                 )
             },

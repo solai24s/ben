@@ -1,14 +1,17 @@
 package com.example.ben.browser
 
 import android.app.Application
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ben.data.BenDatabase
 import com.example.ben.data.SitePrefs
+import com.example.ben.data.SiteSwitch
 import com.example.ben.data.pins.PinEntity
 import com.example.ben.engine.GeckoEngine
 import com.example.ben.engine.TabThumbnails
+import com.example.ben.engine.UBlock
 import com.example.ben.engine.await
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -41,6 +44,10 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         runtime = GeckoEngine.runtime(application),
         database = database,
         sitePrefs = sitePrefs,
+        isDarkMode = {
+            val nightMode = application.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            nightMode == Configuration.UI_MODE_NIGHT_YES
+        },
         thumbnails = thumbnails,
         scope = viewModelScope,
     )
@@ -148,7 +155,41 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun changeZoom(steps: Int) {
         val host = SitePrefs.hostOf(page.value.url) ?: return
         sitePrefs.setZoomPercent(host, sitePrefs.zoomPercent(host) + steps * SitePrefs.ZOOM_STEP)
-        activeTab.value?.applyZoom()
+        activeTab.value?.applyPageSettings()
+    }
+
+    /** The current site's Site Settings switches (SPEC §8.5). */
+    val siteSettings: StateFlow<SiteSettings> = combine(page, sitePrefs.switchedOff) { page, _ ->
+        val host = SitePrefs.hostOf(page.url)
+        SiteSettings(
+            host = host,
+            blockAds = sitePrefs.isOn(SiteSwitch.BlockAds, host),
+            blockCookieBanners = sitePrefs.isOn(SiteSwitch.BlockCookieBanners, host),
+            blockTrackers = sitePrefs.isOn(SiteSwitch.BlockTrackers, host),
+            forceDark = sitePrefs.isOn(SiteSwitch.ForceDark, host),
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, SiteSettings())
+
+    /** Flips one Site Settings switch for the current site and applies it (reloading if needed). */
+    fun setSiteSwitch(switch: SiteSwitch, on: Boolean) {
+        val tab = activeTab.value ?: return
+        val host = SitePrefs.hostOf(page.value.url) ?: return
+        when (switch) {
+            SiteSwitch.BlockTrackers -> tab.setTrackingProtection(on)
+            SiteSwitch.BlockAds, SiteSwitch.BlockCookieBanners -> {
+                sitePrefs.setOn(switch, host, on)
+                UBlock.setSite(
+                    host = host,
+                    blockAds = sitePrefs.isOn(SiteSwitch.BlockAds, host),
+                    blockCookieBanners = sitePrefs.isOn(SiteSwitch.BlockCookieBanners, host),
+                )
+                tab.reload()
+            }
+            SiteSwitch.ForceDark -> {
+                sitePrefs.setOn(switch, host, on)
+                tab.applyPageSettings()
+            }
+        }
     }
 
     fun toggleDesktopMode() {

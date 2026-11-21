@@ -1,6 +1,7 @@
 package com.example.ben.browser
 
 import com.example.ben.data.SitePrefs
+import com.example.ben.data.SiteSwitch
 import com.example.ben.engine.BenHelper
 import com.example.ben.engine.await
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,7 @@ class BrowserTab(
     val id: String,
     private val runtime: GeckoRuntime,
     private val sitePrefs: SitePrefs,
+    private val isDarkMode: () -> Boolean,
     val createdAt: Long,
     lastUsed: Long = createdAt,
     initialPage: PageState = PageState(),
@@ -55,8 +57,11 @@ class BrowserTab(
     // only sets the baseline, so the bar doesn't hide by itself.
     private var lastScrollY: Int? = null
 
-    // The helper extension's connection to the current page (for zoom). Null between pages.
+    // The helper extension's connection to the current page (zoom, force dark). Null between pages.
     private var helperPort: WebExtension.Port? = null
+
+    // Firefox's tracking-protection permission for the current page (to make a site exception).
+    private var trackingPermission: ContentPermission? = null
 
     var session: GeckoSession = newSession()
         private set
@@ -105,9 +110,25 @@ class BrowserTab(
         if (session.isOpen) session.setActive(active)
     }
 
-    /** Re-sends the current site's zoom level to the page (after it changes). */
-    fun applyZoom() {
-        helperPort?.let { sendZoom(it, SitePrefs.hostOf(_state.value.url)) }
+    /** Re-sends the current site's zoom and force-dark settings to the page (after they change). */
+    fun applyPageSettings() {
+        helperPort?.let { sendPageSettings(it, SitePrefs.hostOf(_state.value.url)) }
+    }
+
+    /**
+     * Block Trackers for the current site (SPEC §8.5). Off = a Firefox tracking-protection
+     * exception for the site. Reloads the page.
+     */
+    fun setTrackingProtection(enabled: Boolean) {
+        val host = SitePrefs.hostOf(_state.value.url) ?: return
+        sitePrefs.setOn(SiteSwitch.BlockTrackers, host, enabled)
+        trackingPermission?.let {
+            runtime.storageController.setPermission(
+                it,
+                if (enabled) ContentPermission.VALUE_DENY else ContentPermission.VALUE_ALLOW,
+            )
+        }
+        session.reload()
     }
 
     /** Switches the current site between its mobile and desktop versions, then reloads. */
@@ -179,6 +200,7 @@ class BrowserTab(
                 hasUserGesture: Boolean,
             ) {
                 _state.update { it.copy(url = url.orEmpty()) }
+                trackingPermission = perms.firstOrNull { it.permission == GeckoSession.PermissionDelegate.PERMISSION_TRACKING }
                 // Pages reached without a load request (back/forward, restored tabs) get their
                 // site's desktop setting here instead.
                 val host = SitePrefs.hostOf(url)
@@ -297,7 +319,7 @@ class BrowserTab(
         }
     }
 
-    /** Listens for the helper extension's page connections, and sends each page its zoom. */
+    /** Listens for the helper extension's page connections, and sends each page its settings. */
     private fun attachHelper(session: GeckoSession) {
         val extension = BenHelper.extension.value ?: return
         session.webExtensionController.setMessageDelegate(
@@ -310,16 +332,21 @@ class BrowserTab(
                             if (helperPort === port) helperPort = null
                         }
                     })
-                    sendZoom(port, SitePrefs.hostOf(port.sender.url))
+                    sendPageSettings(port, SitePrefs.hostOf(port.sender.url))
                 }
             },
             BenHelper.NATIVE_APP,
         )
     }
 
-    private fun sendZoom(port: WebExtension.Port, host: String?) {
-        val zoom = sitePrefs.zoomPercent(host) / 100.0
-        port.postMessage(JSONObject().put("type", "zoom").put("value", zoom))
+    private fun sendPageSettings(port: WebExtension.Port, host: String?) {
+        port.postMessage(
+            JSONObject()
+                .put("type", "settings")
+                .put("zoom", sitePrefs.zoomPercent(host) / 100.0)
+                // Force Dark only applies while the phone itself is in dark mode.
+                .put("forceDark", isDarkMode() && sitePrefs.isOn(SiteSwitch.ForceDark, host)),
+        )
     }
 
     private fun GeckoSession.isDesktopMode() =

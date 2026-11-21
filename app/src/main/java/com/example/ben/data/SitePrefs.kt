@@ -22,10 +22,10 @@ import kotlinx.coroutines.runBlocking
 private val Context.siteDataStore: DataStore<Preferences> by preferencesDataStore(name = "site_settings")
 
 /**
- * Per-site settings, remembered by host (SPEC §8.2): page zoom and desktop mode. Saved in
- * DataStore and held in memory, so the engine can read them instantly while a page loads and
- * a change takes effect at once (the file is written in the background).
- * (Site Settings' blocking switches join in Phase 8.)
+ * Per-site settings, remembered by host: page zoom and desktop mode (SPEC §8.2) and the Site
+ * Settings switches (SPEC §8.5). Saved in DataStore and held in memory, so the engine can read
+ * them instantly while a page loads and a change takes effect at once (the file is written in
+ * the background).
  */
 class SitePrefs private constructor(context: Context) {
     private val store = context.applicationContext.siteDataStore
@@ -40,6 +40,11 @@ class SitePrefs private constructor(context: Context) {
     /** Hosts shown as the desktop site. */
     val desktop: StateFlow<Set<String>> = _desktop.asStateFlow()
 
+    private val _switchedOff = MutableStateFlow<Map<SiteSwitch, Set<String>>>(emptyMap())
+
+    /** For each Site Settings switch, the hosts where it's been turned off (all default ON). */
+    val switchedOff: StateFlow<Map<SiteSwitch, Set<String>>> = _switchedOff.asStateFlow()
+
     init {
         // A tiny file; read it once up front so the first page already gets its settings.
         val saved = runBlocking { store.data.first() }.asMap()
@@ -50,6 +55,22 @@ class SitePrefs private constructor(context: Context) {
             .filter { it.name.startsWith(DESKTOP_PREFIX) }
             .map { it.name.removePrefix(DESKTOP_PREFIX) }
             .toSet()
+        _switchedOff.value = SiteSwitch.entries.associateWith { switch ->
+            saved.keys.filter { it.name.startsWith(switch.prefix) }.map { it.name.removePrefix(switch.prefix) }.toSet()
+        }
+    }
+
+    /** Whether a Site Settings switch is on for [host] (switches are ON unless turned off). */
+    fun isOn(switch: SiteSwitch, host: String?): Boolean =
+        host == null || host !in _switchedOff.value[switch].orEmpty()
+
+    fun setOn(switch: SiteSwitch, host: String, on: Boolean) {
+        _switchedOff.update { all ->
+            val hosts = all[switch].orEmpty()
+            all + (switch to if (on) hosts - host else hosts + host)
+        }
+        val key = booleanPreferencesKey(switch.prefix + host)
+        scope.launch { store.edit { if (on) it.remove(key) else it[key] = false } }
     }
 
     fun zoomPercent(host: String?): Int = host?.let { _zoom.value[it] } ?: DEFAULT_ZOOM

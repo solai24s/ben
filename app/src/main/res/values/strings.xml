@@ -35,7 +35,6 @@
     <string name="zoom_value">%1$d%%</string>
     <string name="desktop_site">Desktop Site</string>
     <string name="site_settings">Site Settings</string>
-    <string name="site_settings_coming">Site Settings arrive in Phase 8</string>
     <string name="pinned_section">Pinned</string>
     <string name="remove_pin">Remove pin</string>
     <string name="find_hint">Find in page</string>
@@ -43,4 +42,10 @@
     <string name="find_previous">Previous match</string>
     <string name="find_next">Next match</string>
     <string name="find_close">Close Find</string>
+    <string name="site_settings_for">%1$s settings</string>
+    <string name="block_ads">Block Ads</string>
+    <string name="block_cookie_banners">Block Cookie Banners</string>
+    <string name="block_trackers">Block Trackers</string>
+    <string name="force_dark">Force Dark Theme</string>
+    <string name="go_to_app_settings">Go to App Settings</string>
 </resources>
