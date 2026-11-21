@@ -113,7 +113,7 @@ fun PinTile(
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                SiteIcon(url = pin.url, size = 40.dp, iconSize = 32.dp, backing = false)
+                SiteIcon(url = pin.url, size = 40.dp, iconSize = 20.dp, backing = false)
                 Text(
                     text = pin.title,
                     style = MaterialTheme.typography.labelMedium,

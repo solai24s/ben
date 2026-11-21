@@ -184,3 +184,7 @@ Not tried on the phone yet: everything below needs your eyes.
 
 ## Chapter 2 tweak (v1.28)
 - [ ] Search card: History and suggestion favicons are back to 20dp, still with no grey square and rounded corners.
+
+## Chapter 2 tweak (v1.29), favicon sizes measured against Arc
+- [ ] Pinned tiles: the favicon is small (20dp, like Arc's ~22dp), not the big icon from 1.27/1.28.
+- [ ] History rows: favicons are 24dp again (the same as Arc's).
