@@ -242,3 +242,12 @@ Not tried on the phone yet: everything below needs your eyes.
 ## Top strip is part of the tab card (v1.40–1.41)
 - [ ] Tap the tab stack: the strip at the top shrinks with the page as part of the card (a band on top of the card in the page's top colour). Nothing fades in or out at the top. Same when a tab opens again.
 - [ ] In the carousel every card has the band on top: the page's colour, also for tabs that are asleep (taken from the top of their picture). A new tab's band is Ben's background.
+
+## Closing one tab, rebuilt (v1.42)
+- [ ] Push a card up and let go while your finger is still moving: it keeps going, speeds up and leaves past the very top of the screen (above the status bar), never stopping mid-air. A gentle push and a hard flick both fly away.
+- [ ] Drag a card up, stop and hold it for a moment, then let go: it springs back into place.
+- [ ] Drag up then back down a bit and let go: it springs back.
+- [ ] Catch a card while it's springing back and push it away: it flies off.
+- [ ] After a card flies away, the right neighbour slides into the middle (closing the last card: the left one slides in). Then swipe the new middle card: it lifts from exactly where it is (not offset sideways).
+- [ ] Swiping sideways still scrolls the carousel; tapping a card still opens it.
+- [ ] Clear All Tabs now closes everything at once with no animation (to be redone next).
