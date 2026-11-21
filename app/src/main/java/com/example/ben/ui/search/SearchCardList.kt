@@ -222,8 +222,8 @@ private fun Modifier.bleed(amount: Dp): Modifier = layout { measurable, constrai
 
 private const val Columns = 3
 
-/** Space between pinned tiles, across and down (sets the tiles' size, about 90dp like Arc). */
-private val TileGap = 28.dp
+/** Space between pinned tiles, across and down (with 3 per row this also sets their size). */
+private val TileGap = 16.dp
 
 /** How far a row's pressed highlight reaches past its content. */
 private val RowBleed = 8.dp

@@ -21,7 +21,7 @@ object BenShapes {
     val group = 30.dp * ROUNDNESS
 
     /** Pinned tiles. */
-    val tile = 28.dp * ROUNDNESS
+    val tile = 22.dp * ROUNDNESS
 
     /** Pressed highlight of a list row (History, suggestions). */
     val row = 20.dp * ROUNDNESS

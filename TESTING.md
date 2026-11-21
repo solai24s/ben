@@ -222,3 +222,7 @@ Not tried on the phone yet: everything below needs your eyes.
 
 ## Easter egg mark centred (v1.36)
 - [ ] Close every tab: the B mark sits in the exact middle of the screen (it used to be 48dp lower). It still slides up and wobbles when tapped.
+
+## Pinned tiles spacing (v1.37)
+- [ ] Pinned tiles have smaller gaps between them (16dp, across and down), so each tile is a bit bigger and still square.
+- [ ] Tile corners are a little less rounded.
