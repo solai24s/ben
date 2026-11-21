@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.util.lerp
 import com.example.ben.R
 import com.example.ben.data.history.HistoryEntry
+import com.example.ben.data.pins.PinEntity
 import com.example.ben.search.Suggestion
 import com.example.ben.ui.common.Scrim
 import com.example.ben.ui.theme.BenMotion
@@ -62,10 +63,13 @@ fun SearchOverlay(
     visible: Boolean,
     mode: SearchMode,
     currentUrl: String,
+    pins: List<PinEntity>,
     history: List<HistoryEntry>,
     suggestions: List<Suggestion>,
     onQueryChange: (String) -> Unit,
     onSubmit: (String) -> Unit,
+    onOpenPin: (String) -> Unit,
+    onRemovePin: (String) -> Unit,
     onVoice: (() -> Unit)?,
     onClosed: () -> Unit,
     onCovered: () -> Unit = {},
@@ -90,9 +94,10 @@ fun SearchOverlay(
         focusManager.clearFocus() // also closes the keyboard
         onClosed()
     }
-    val submit: (String) -> Unit = { text ->
+    // Starts loading right away (under the card), then grows the card into the page.
+    fun morphAway(startLoading: () -> Unit) {
         if (!morphing) {
-            onSubmit(text) // start loading right away, under the card
+            startLoading()
             focusManager.clearFocus() // the keyboard slides down during the morph
             morphing = true
             scope.launch {
@@ -103,6 +108,8 @@ fun SearchOverlay(
             }
         }
     }
+    val submit: (String) -> Unit = { text -> morphAway { onSubmit(text) } }
+    val openPin: (String) -> Unit = { url -> morphAway { onOpenPin(url) } }
 
     BackHandler(enabled = visible && !morphing, onBack = dismiss)
 
@@ -132,11 +139,14 @@ fun SearchOverlay(
                 SearchCard(
                     mode = mode,
                     currentUrl = currentUrl,
+                    pins = pins,
                     history = history,
                     suggestions = suggestions,
                     onQueryChange = onQueryChange,
                     onSubmit = submit,
                     onOpenUrl = submit,
+                    onOpenPin = openPin,
+                    onRemovePin = onRemovePin,
                     onVoice = onVoice,
                     morphProgress = { morph.value },
                     modifier = Modifier

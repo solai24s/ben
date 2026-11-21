@@ -59,3 +59,12 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] Zoom − / +: the page shrinks/grows in 10% steps (50–200%). Leave and come back to the site: the zoom is remembered.
 - [ ] Desktop Site: the page reloads as the desktop version; remembered for that site; untick to go back.
 - [ ] Find and Site Settings show "arrives in Phase 7/8" for now.
+
+## Phase 6: Pins (v1.06)
+- [ ] Pin a few pages (^ → Pin). Open the search card (+): a "Pinned" grid shows them, 3 per row, with site icon and title; History is below.
+- [ ] Tap a pin: it opens in a **new tab** (the card grows into the page).
+- [ ] Long-press a pin: strong vibration, a ✕ badge appears and the tile wiggles. Tap elsewhere on the tiles to cancel.
+- [ ] Tap ✕: the tile fades and slides up, the others slide into place, light vibration.
+- [ ] Remove the last pin: the "Pinned" section disappears.
+- [ ] Type part of a pinned page's name in the search card: it shows at the top of the suggestions.
+- [ ] Unpinning from the page menu removes the tile, and removing a tile shows "Pin" in that page's menu.

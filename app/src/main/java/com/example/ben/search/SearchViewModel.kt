@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ben.data.BenDatabase
 import com.example.ben.data.history.HistoryEntry
+import com.example.ben.data.pins.PinEntity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,11 +13,17 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
 
-/** Data for the search card: the History list and the suggestions while typing. */
+/** Data for the search card: the Pinned grid, the History list and the suggestions while typing. */
 class SearchViewModel(application: Application) : AndroidViewModel(application) {
 
     private val historyDao = BenDatabase.get(application).historyDao()
+    private val pinDao = BenDatabase.get(application).pinDao()
+
+    /** Pins, in grid order (SPEC §6). */
+    val pins: StateFlow<List<PinEntity>> = pinDao.all()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val history: StateFlow<List<HistoryEntry>> = historyDao.recent(HISTORY_LIMIT)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -24,7 +31,7 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
     private val query = MutableStateFlow("")
 
     /**
-     * Matching history first, then searches (what was typed, then Google's suggestions).
+     * Matching pins and history first, then searches (what was typed, then Google's suggestions).
      * Local results show at once; Google's arrive after a short pause in typing.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -35,8 +42,10 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
                 emit(emptyList())
                 return@transformLatest
             }
-            val pages = historyDao.search(escapeLike(text), PAGE_LIMIT)
-                .map { Suggestion.Page(it.displayTitle, it.url) }
+            val pattern = escapeLike(text)
+            val pinned = pinDao.search(pattern, PAGE_LIMIT).map { Suggestion.Page(it.title, it.url) }
+            val visited = historyDao.search(pattern, PAGE_LIMIT).map { Suggestion.Page(it.displayTitle, it.url) }
+            val pages = (pinned + visited).distinctBy { it.url }.take(PAGE_LIMIT)
             emit(pages + Suggestion.Search(text))
 
             delay(TYPING_PAUSE_MS) // cancelled if another key is typed
@@ -47,6 +56,10 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
             emit(pages + searches)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun removePin(url: String) {
+        viewModelScope.launch { pinDao.delete(url) }
+    }
 
     fun onQueryChange(text: String) {
         query.value = text

@@ -22,11 +22,12 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.example.ben.data.history.HistoryEntry
+import com.example.ben.data.pins.PinEntity
 import com.example.ben.search.Suggestion
 
 /**
- * The search card (SPEC §5): rounded bottom card with the search pill and, below it,
- * History (or suggestions while typing).
+ * The search card (SPEC §5): rounded bottom card with the search pill and, below it, the
+ * Pinned grid and History (or suggestions while typing).
  *
  * @param morphProgress 0 → 1 while the card grows into the page after submitting (SPEC §5.6):
  *   the rounded corners straighten and the list fades out. Read only while drawing.
@@ -36,11 +37,14 @@ import com.example.ben.search.Suggestion
 fun SearchCard(
     mode: SearchMode,
     currentUrl: String,
+    pins: List<PinEntity>,
     history: List<HistoryEntry>,
     suggestions: List<Suggestion>,
     onQueryChange: (String) -> Unit,
     onSubmit: (String) -> Unit,
     onOpenUrl: (String) -> Unit,
+    onOpenPin: (String) -> Unit,
+    onRemovePin: (String) -> Unit,
     onVoice: (() -> Unit)?,
     modifier: Modifier = Modifier,
     contentModifier: Modifier = Modifier,
@@ -97,9 +101,12 @@ fun SearchCard(
             )
             SearchCardList(
                 showSuggestions = showSuggestions,
+                pins = pins,
                 history = history,
                 suggestions = suggestions,
                 onOpenUrl = onOpenUrl,
+                onOpenPin = onOpenPin,
+                onRemovePin = onRemovePin,
                 onSearch = onSubmit,
                 modifier = Modifier
                     .weight(1f, fill = false)

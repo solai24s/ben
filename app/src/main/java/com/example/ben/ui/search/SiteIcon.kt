@@ -17,12 +17,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ben.engine.Favicons
 
 /** A site's favicon in a small rounded square, or the site's first letter if it has none. */
 @Composable
-fun SiteIcon(url: String, modifier: Modifier = Modifier) {
+fun SiteIcon(url: String, modifier: Modifier = Modifier, size: Dp = 32.dp, iconSize: Dp = 20.dp) {
     val context = LocalContext.current
     val icon by produceState<ImageBitmap?>(initialValue = null, url) {
         value = Favicons.load(context, url)?.asImageBitmap()
@@ -30,14 +31,14 @@ fun SiteIcon(url: String, modifier: Modifier = Modifier) {
 
     Box(
         modifier = modifier
-            .size(32.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .size(size)
+            .clip(RoundedCornerShape(size / 4))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
     ) {
         val bitmap = icon
         if (bitmap != null) {
-            Image(bitmap = bitmap, contentDescription = null, modifier = Modifier.size(20.dp))
+            Image(bitmap = bitmap, contentDescription = null, modifier = Modifier.size(iconSize))
         } else {
             Text(
                 text = siteLetter(url),

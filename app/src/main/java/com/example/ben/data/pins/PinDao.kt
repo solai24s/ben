@@ -13,6 +13,14 @@ interface PinDao {
     @Query("SELECT EXISTS(SELECT 1 FROM pins WHERE url = :url)")
     fun isPinned(url: String): Flow<Boolean>
 
+    /** Pins whose address or title contains [text] (for suggestions while typing). */
+    @Query(
+        """SELECT * FROM pins
+           WHERE url LIKE '%' || :text || '%' ESCAPE '\' OR title LIKE '%' || :text || '%' ESCAPE '\'
+           ORDER BY position LIMIT :limit""",
+    )
+    suspend fun search(text: String, limit: Int): List<PinEntity>
+
     @Upsert
     suspend fun upsert(pin: PinEntity)
 

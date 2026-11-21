@@ -79,6 +79,7 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
     val zoomPercent by viewModel.zoomPercent.collectAsState()
     val desktopMode by viewModel.desktopMode.collectAsState()
     val translationSupported by viewModel.translationSupported.collectAsState()
+    val pins by searchViewModel.pins.collectAsState()
     val history by searchViewModel.history.collectAsState()
     val suggestions by searchViewModel.suggestions.collectAsState()
 
@@ -303,10 +304,17 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
             visible = searchOpen,
             mode = searchMode,
             currentUrl = if (page.isBlank) "" else page.url,
+            pins = pins,
             history = history,
             suggestions = suggestions,
             onQueryChange = searchViewModel::onQueryChange,
             onSubmit = ::submit,
+            // A pin always opens in a new tab (SPEC §6).
+            onOpenPin = { url ->
+                viewModel.submit(url, inNewTab = true)
+                if (switcherOpen) closeSwitcherWhenCovered = true
+            },
+            onRemovePin = searchViewModel::removePin,
             onVoice = voiceSearch,
             onClosed = { searchOpen = false },
             // The card now covers the screen: close the switcher behind it, so the new tab's

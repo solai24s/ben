@@ -51,13 +51,13 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Updating GeckoView: change `geckoview` in `libs.versions.toml`. The newest stable version is listed at `https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml`.
 
 ## Current status
-- **Phase 5 done** (page menu). Version **1.04**. Waiting for the owner's "go" for Phase 6.
+- **Phase 6 done** (Pinned grid). Version **1.06**. Waiting for the owner's "go" for Phase 7.
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
 - Code layout:
   - `engine/`: GeckoEngine (the one runtime), BenHelper (built-in web extension in `assets/extensions/ben-helper`: per-site CSS zoom over native messaging), Favicons, TabThumbnails (WebP files in `filesDir/thumbnails`), GeckoResults (`await`).
   - `browser/`: TabManager (owns all tabs, saves/restores them, max 4 awake sessions), BrowserTab (one GeckoSession + `StateFlow<PageState>`, can sleep/wake), BrowserViewModel, UrlInput.
   - `data/`: Room BenDatabase v3 with history, tabs, archive and pins. SitePrefs is DataStore with per-host zoom and desktop mode, held in memory.
-  - `search/`, `ui/search/`: the search card.
+  - `search/`, `ui/search/`: the search card (SearchCardList is one LazyVerticalGrid holding the Pinned tiles, History and suggestions; PinTile).
   - `ui/switcher/`: TabSwitcher, TabCard, ClearAllButton.
   - `ui/menu/`: PageMenu (card, swipe-down close), NavPill, ActionTiles, MenuRows.
   - `ui/browser/`: BrowserScreen, BottomBar, TabStack, GeckoPage, LoadingBar, EasterEggPage.
@@ -96,3 +96,6 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-21: Phase 5: Desktop Site per host. `onLoadRequest` cancels and re-issues a load when the target host needs the other UA/viewport mode. `onLocationChange` catches back/forward and restored pages (switch + reload).
 - 2026-11-21: Phase 5: zoom range 50–200% in 10% steps. The helper's content script runs at document_start and asks for nothing. Ben pushes the zoom on each page connection and on +/−.
 - 2026-11-21: Phase 5: a hidden-but-disabled `clickable` still swallows taps, which blocked ^ under the gear. Bar buttons now drop their click handling entirely when off.
+- 2026-11-21: Phase 6: long-press shows ✕ on that tile only (SPEC wording). While a ✕ is showing, tapping any tile just cancels it. Pins open in a new tab via the same morph as search. Pin matches are listed before history in suggestions.
+- 2026-11-21: Phase 6: [CONFIRM] drag-to-reorder pins is not built. It would compete with long-press-for-✕. It could become "long-press then drag" later.
+- 2026-11-21: Phase 6: 1.05 crashed on typing (`ESCAPE ''` in the pin search SQL); fixed in 1.06. Room raw strings need exactly `ESCAPE ''`.

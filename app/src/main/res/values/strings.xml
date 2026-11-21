@@ -37,4 +37,6 @@
     <string name="site_settings">Site Settings</string>
     <string name="find_coming">Find in page arrives in Phase 7</string>
     <string name="site_settings_coming">Site Settings arrive in Phase 8</string>
+    <string name="pinned_section">Pinned</string>
+    <string name="remove_pin">Remove pin</string>
 </resources>
