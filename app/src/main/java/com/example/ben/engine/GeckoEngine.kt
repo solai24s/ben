@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import com.example.ben.data.SitePrefs
 import com.example.ben.data.SiteSwitch
 import com.example.ben.data.settings.AppPrefs
+import com.example.ben.data.settings.Languages
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -53,6 +54,8 @@ object GeckoEngine {
             .build()
         val settings = GeckoRuntimeSettings.Builder()
             .contentBlocking(contentBlocking)
+            // Preferred languages, sent to websites (SPEC_PART2 §6).
+            .locales(Languages.ordered(appPrefs.current).toTypedArray())
             // Page and extension console messages go to logcat in debug builds only (on the phone).
             .consoleOutput(appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
             .aboutConfigEnabled(false)
@@ -72,6 +75,14 @@ object GeckoEngine {
                         setTrackerBlocking(runtime, global[SiteSwitch.BlockTrackers] ?: true)
                         UBlock.sync()
                     }
+            }
+            // Languages changed: new pages ask websites for them.
+            scope.launch {
+                appPrefs.settings
+                    .map { Languages.ordered(it) }
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .collect { runtime.settings.setLocales(it.toTypedArray()) }
             }
         }
     }

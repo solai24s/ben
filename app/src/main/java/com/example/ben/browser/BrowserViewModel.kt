@@ -10,6 +10,7 @@ import com.example.ben.data.SitePrefs
 import com.example.ben.data.SiteSwitch
 import com.example.ben.data.pins.PinEntity
 import com.example.ben.data.settings.AppPrefs
+import com.example.ben.data.settings.Languages
 import com.example.ben.engine.GeckoEngine
 import com.example.ben.engine.TabThumbnails
 import com.example.ben.engine.UBlock
@@ -198,12 +199,19 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     fun toggleTranslation() {
         val tab = activeTab.value ?: return
-        viewModelScope.launch { tab.toggleTranslation()?.let { _messages.emit(it) } }
+        // Into the primary language (SPEC_PART2 §6).
+        val primary = Languages.primary(appPrefs.current)
+        val target = Languages.languageCode(primary)
+        viewModelScope.launch {
+            tab.toggleTranslation(target, Languages.displayLanguage(target))?.let { _messages.emit(it) }
+        }
     }
 
     /** Called with what the user typed or picked in the search card. */
     fun submit(input: String, inNewTab: Boolean) {
-        val url = UrlInput.toLoadableUrl(input, appPrefs.current.searchEngine.searchUrl) ?: return
+        val settings = appPrefs.current
+        val searchTemplate = settings.searchEngine.searchUrlIn(Languages.primary(settings))
+        val url = UrlInput.toLoadableUrl(input, searchTemplate) ?: return
         val tab = activeTab.value
         if (inNewTab || tab == null) tabManager.newTab(url) else tab.load(url)
     }

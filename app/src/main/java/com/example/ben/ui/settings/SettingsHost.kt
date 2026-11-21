@@ -126,6 +126,8 @@ private fun SettingsScreenContent(
         SettingsScreen.SearchEngines -> SearchEnginesScreen(viewModel, onBack)
         SettingsScreen.ArchiveInactiveTabs -> ArchiveInactiveTabsScreen(viewModel, onBack)
         SettingsScreen.Archive -> ArchiveScreen(viewModel, actions, onBack)
+        SettingsScreen.Languages -> LanguagesScreen(viewModel, onOpen, onBack)
+        SettingsScreen.AddLanguage -> AddLanguageScreen(viewModel, onBack)
         else -> ComingSoonScreen(screen, onBack)
     }
 }

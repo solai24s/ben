@@ -2,6 +2,7 @@ package com.example.ben.browser
 
 import com.example.ben.data.SitePrefs
 import com.example.ben.data.SiteSwitch
+import com.example.ben.data.settings.Languages
 import com.example.ben.engine.BenHelper
 import com.example.ben.engine.await
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -143,16 +144,17 @@ class BrowserTab(
     }
 
     /**
-     * Translates the page to English with Firefox's on-device translation, or restores the
-     * original if it's already translated. Returns an error message, or null if it worked.
+     * Translates the page into [target] (a language code such as "en", the primary language)
+     * with Firefox's on-device translation, or restores the original if it's already translated.
+     * Returns an error message, or null if it worked.
      */
-    suspend fun toggleTranslation(): String? {
+    suspend fun toggleTranslation(target: String, targetName: String): String? {
         val translation = session.sessionTranslation ?: return "Translation isn't available"
         val page = _state.value
         if (page.isTranslating) return null
         if (!page.isTranslated) {
             val from = page.pageLanguage ?: return "Couldn't detect the page's language"
-            if (from.startsWith("en")) return "This page is already in English"
+            if (Languages.languageCode(from) == target) return "This page is already in $targetName"
         }
         _state.update { it.copy(isTranslating = true) }
         return try {
@@ -160,7 +162,7 @@ class BrowserTab(
                 translation.restoreOriginalPage().await()
             } else {
                 val options = SessionTranslation.TranslationOptions.Builder().downloadModel(true).build()
-                translation.translate(page.pageLanguage!!, "en", options).await()
+                translation.translate(page.pageLanguage!!, target, options).await()
             }
             null
         } catch (e: Throwable) {

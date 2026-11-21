@@ -129,3 +129,11 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] The red "Clear Archive" pill floats at the bottom; the last row can scroll above it.
 - [ ] Clear Archive → "Clear Archive / These tabs will be permanently removed from your archive." Dismiss (or tap outside / Back) does nothing. Confirm empties it, shows "Archive cleared", and the pill disappears.
 - [ ] Empty archive shows "No archived tabs".
+
+## Phase 9, step 7: Languages (v1.21)
+- [ ] App Settings → Languages: "Preferred Language", the description, your phone's language (e.g. English / India) with ✓, and "Add Language".
+- [ ] Add Language: a searchable list of languages and regions; pick one and it's added (you go back).
+- [ ] Tap a language: the ✓ moves to it (primary).
+- [ ] Open httpbin.org/headers: "Accept-Language" lists your languages, primary first (checked on the phone: "fr-FR,en-IN;q=0.9").
+- [ ] With French primary, Google results come in French (the address has hl=fr-FR), and Translate (^) translates pages into French.
+- [ ] Long-press a language → "Remove language" dialog → Confirm removes it. The last one can't be removed ("Keep at least one language").

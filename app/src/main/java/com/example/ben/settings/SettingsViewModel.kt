@@ -9,6 +9,7 @@ import com.example.ben.data.SiteSwitch
 import com.example.ben.data.settings.AppPrefs
 import com.example.ben.data.settings.AppSettings
 import com.example.ben.data.settings.ArchiveAfter
+import com.example.ben.data.settings.Languages
 import com.example.ben.data.settings.SearchEngine
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,4 +42,22 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setAlwaysOpenAppLinks(on: Boolean) = prefs.setAlwaysOpenAppLinks(on)
     fun setAllowTranslate(on: Boolean) = prefs.setAllowTranslate(on)
     fun setGlobalSwitch(switch: SiteSwitch, on: Boolean) = prefs.setGlobalSwitch(switch, on)
+
+    /** Languages (SPEC_PART2 §6): tapping one makes it the primary (✓). */
+    fun setPrimaryLanguage(tag: String) = prefs.setLanguages(Languages.list(prefs.current), tag)
+
+    fun addLanguage(tag: String) {
+        val list = Languages.list(prefs.current)
+        if (tag !in list) prefs.setLanguages(list + tag, Languages.primary(prefs.current))
+    }
+
+    /** Removes a language; returns false if it's the last one (there must always be one). */
+    fun removeLanguage(tag: String): Boolean {
+        val list = Languages.list(prefs.current)
+        if (list.size <= 1) return false
+        val remaining = list - tag
+        val primary = Languages.primary(prefs.current).takeIf { it != tag } ?: remaining.first()
+        prefs.setLanguages(remaining, primary)
+        return true
+    }
 }

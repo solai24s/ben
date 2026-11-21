@@ -86,4 +86,12 @@
     <string name="clear_archive">Clear Archive</string>
     <string name="clear_archive_body">These tabs will be permanently removed from your archive.</string>
     <string name="archive_cleared">Archive cleared</string>
+    <string name="preferred_language">Preferred Language</string>
+    <string name="languages_description">Your preferred language will be used for Search and Translate.</string>
+    <string name="add_language">Add Language</string>
+    <string name="remove_language">Remove language</string>
+    <string name="remove_language_body">%1$s will be removed from your preferred languages.</string>
+    <string name="keep_one_language">Keep at least one language</string>
+    <string name="search_languages">Search languages</string>
+    <string name="languages_hint">Tap to make primary. Long-press to remove.</string>
 </resources>

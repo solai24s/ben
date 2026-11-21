@@ -9,7 +9,7 @@ enum class SettingsScreen(@StringRes val title: Int) {
     GlobalSiteSettings(R.string.global_site_settings),
     SearchEngines(R.string.search_engines),
     Languages(R.string.languages),
-    AddLanguage(R.string.languages),
+    AddLanguage(R.string.add_language),
     Archive(R.string.archive),
     ArchiveInactiveTabs(R.string.archive_inactive_tabs),
     ClearBrowsingData(R.string.clear_browsing_data),
