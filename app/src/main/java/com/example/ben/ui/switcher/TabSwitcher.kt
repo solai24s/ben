@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -299,6 +301,13 @@ fun TabSwitcher(
                 contentPadding = PaddingValues(horizontal = sidePadding),
                 pageSpacing = PageSpacing,
                 beyondViewportPageCount = 1,
+                // Scrolls like a normal list: a hard swipe can travel past several cards. As it
+                // slows down it snaps to the next card in the swipe's direction (centred).
+                flingBehavior = PagerDefaults.flingBehavior(
+                    state = pager,
+                    pagerSnapDistance = PagerSnapDistance.atMost(shown.size.coerceAtLeast(1)),
+                    snapAnimationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+                ),
                 userScrollEnabled = idle && !swipe.flying && !sliding, // a springing-back card settles at once
                 key = { shown[it].id },
                 verticalAlignment = Alignment.Top,

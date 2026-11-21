@@ -257,3 +257,9 @@ Not tried on the phone yet: everything below needs your eyes.
 - [ ] Right after closing a card, the next card can be swiped as soon as it has slid into the middle.
 - [ ] Close one tab, then swipe the next: no flash of the first tab's picture.
 - [ ] Clear All Tabs: the middle card is thrown off the top (speeding up, like a swipe), its neighbours a moment later, then the Easter egg page shows.
+
+## Carousel scrolls freely, snaps in the swipe's direction (v1.44)
+- [ ] With 6+ tabs, flick the carousel hard: it travels past several cards, slows down like a normal list, and ends with a card exactly in the centre.
+- [ ] The card it lands on is the next one in the direction you flicked (it never slides back the other way).
+- [ ] A gentle flick still moves one card; dragging slowly and letting go settles on whichever card is nearest the centre.
+- [ ] Swiping fast through many cards doesn't hang (tell me if it still stutters).
