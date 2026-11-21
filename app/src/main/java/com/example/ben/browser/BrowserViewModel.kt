@@ -11,6 +11,7 @@ import com.example.ben.engine.GeckoEngine
 import com.example.ben.engine.TabThumbnails
 import com.example.ben.engine.await
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -88,6 +89,43 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                 RuntimeTranslation.isTranslationsEngineSupported().await() == true
             }.getOrDefault(false)
         }
+    }
+
+    private val _find = MutableStateFlow(FindState())
+
+    /** Find in page: where the current match is and how many there are. */
+    val find: StateFlow<FindState> = _find.asStateFlow()
+    private var findJob: Job? = null
+
+    /** Searches the current page as the user types in the Find pill. Empty text clears it. */
+    fun findInPage(text: String) {
+        val tab = activeTab.value ?: return
+        findJob?.cancel()
+        if (text.isEmpty()) {
+            tab.clearFind()
+            _find.value = FindState()
+            return
+        }
+        findJob = viewModelScope.launch {
+            _find.value = FindState.of(tab.find(text))
+        }
+    }
+
+    /** ⌄ / ⌃ in the Find pill: the next or previous match (wraps around). */
+    fun findAgain(backwards: Boolean) {
+        val tab = activeTab.value ?: return
+        if (!_find.value.searched) return
+        findJob?.cancel()
+        findJob = viewModelScope.launch {
+            _find.value = FindState.of(tab.find(null, backwards))
+        }
+    }
+
+    /** ✕ in the Find pill: removes the highlights. */
+    fun closeFind() {
+        findJob?.cancel()
+        activeTab.value?.clearFind()
+        _find.value = FindState()
     }
 
     /** Pins or unpins the current page (stored now; the Pinned grid arrives in Phase 6). */

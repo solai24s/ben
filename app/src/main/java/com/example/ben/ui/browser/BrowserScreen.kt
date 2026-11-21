@@ -49,6 +49,7 @@ import com.example.ben.R
 import com.example.ben.browser.BrowserViewModel
 import com.example.ben.engine.await
 import com.example.ben.search.SearchViewModel
+import com.example.ben.ui.menu.FindPill
 import com.example.ben.ui.menu.PageMenu
 import com.example.ben.ui.menu.PageMenuActions
 import com.example.ben.ui.search.SearchMode
@@ -79,6 +80,7 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
     val zoomPercent by viewModel.zoomPercent.collectAsState()
     val desktopMode by viewModel.desktopMode.collectAsState()
     val translationSupported by viewModel.translationSupported.collectAsState()
+    val find by viewModel.find.collectAsState()
     val pins by searchViewModel.pins.collectAsState()
     val history by searchViewModel.history.collectAsState()
     val suggestions by searchViewModel.suggestions.collectAsState()
@@ -89,6 +91,8 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchMode by rememberSaveable { mutableStateOf(SearchMode.NewSearch) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
+    var findOpen by rememberSaveable { mutableStateOf(false) }
+    var findText by rememberSaveable { mutableStateOf("") }
     var switcherOpen by rememberSaveable { mutableStateOf(false) }
     var openingSwitcher by remember { mutableStateOf(false) }
     var closeSwitcherWhenCovered by remember { mutableStateOf(false) }
@@ -120,7 +124,19 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
     }
     val barProgress = { max(homeProgress.value, switcherProgress.value) }
 
+    fun closeFind() {
+        findOpen = false
+        findText = ""
+        viewModel.closeFind()
+    }
+
+    // Find stays open across page changes (only ✕ closes it): search the new page once loaded.
+    LaunchedEffect(page.url, page.isLoading) {
+        if (findOpen && !page.isLoading && findText.isNotEmpty()) viewModel.findInPage(findText)
+    }
+
     fun openSearch(mode: SearchMode) {
+        if (findOpen) closeFind()
         menuOpen = false
         searchMode = mode
         searchOpen = true
@@ -172,7 +188,7 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
 
     // The bottom bar hides on scroll down, while typing into the page, and under the cards.
     val homeLike = noTabs || switcherOpen
-    val overlayOpen = searchOpen || menuOpen
+    val overlayOpen = searchOpen || menuOpen || findOpen
     val typingInPage = WindowInsets.isImeVisible && !overlayOpen && !homeLike
     val barVisible = !overlayOpen && !typingInPage && (homeLike || page.isBlank || !page.scrolledDown)
     var barHeightPx by remember { mutableIntStateOf(0) } // includes the navigation bar area
@@ -281,7 +297,8 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
                     togglePin = viewModel::togglePin,
                     find = {
                         menuOpen = false
-                        Toast.makeText(context, R.string.find_coming, Toast.LENGTH_SHORT).show()
+                        findText = ""
+                        findOpen = true
                     },
                     share = {
                         val send = Intent(Intent.ACTION_SEND)
@@ -298,6 +315,19 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
                     },
                 )
             },
+        )
+
+        FindPill(
+            visible = findOpen,
+            text = findText,
+            find = find,
+            onTextChange = {
+                findText = it
+                viewModel.findInPage(it)
+            },
+            onNext = { viewModel.findAgain(backwards = false) },
+            onPrevious = { viewModel.findAgain(backwards = true) },
+            onClose = ::closeFind,
         )
 
         SearchOverlay(

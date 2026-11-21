@@ -146,6 +146,20 @@ class BrowserTab(
         }
     }
 
+    /**
+     * Find in page (SPEC §8.4). Searches for [text] (or, with null, the next/previous match of
+     * the last search), highlighting every match with the current one stronger. Wraps around.
+     */
+    suspend fun find(text: String?, backwards: Boolean = false): GeckoSession.FinderResult? {
+        val finder = session.finder
+        finder.displayFlags = GeckoSession.FINDER_DISPLAY_HIGHLIGHT_ALL
+        val flags = if (backwards) GeckoSession.FINDER_FIND_BACKWARDS else 0
+        return runCatching { finder.find(text, flags).await() }.getOrNull()
+    }
+
+    /** Ends Find in page and removes its highlights. */
+    fun clearFind() = session.finder.clear()
+
     /** Called when Ben's helper extension finishes installing (for tabs created before that). */
     fun onHelperReady() = attachHelper(session)
 

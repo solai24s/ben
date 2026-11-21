@@ -35,8 +35,12 @@
     <string name="zoom_value">%1$d%%</string>
     <string name="desktop_site">Desktop Site</string>
     <string name="site_settings">Site Settings</string>
-    <string name="find_coming">Find in page arrives in Phase 7</string>
     <string name="site_settings_coming">Site Settings arrive in Phase 8</string>
     <string name="pinned_section">Pinned</string>
     <string name="remove_pin">Remove pin</string>
+    <string name="find_hint">Find in page</string>
+    <string name="find_count">%1$d/%2$d</string>
+    <string name="find_previous">Previous match</string>
+    <string name="find_next">Next match</string>
+    <string name="find_close">Close Find</string>
 </resources>

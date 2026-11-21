@@ -68,3 +68,12 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] Remove the last pin: the "Pinned" section disappears.
 - [ ] Type part of a pinned page's name in the search card: it shows at the top of the suggestions.
 - [ ] Unpinning from the page menu removes the tile, and removing a tile shows "Pin" in that page's menu.
+
+## Phase 7: Find in page (v1.07)
+- [ ] ^ → Find: the menu closes, a Find pill appears on top of the keyboard, and the keyboard opens.
+- [ ] Type a word: every match is highlighted, the current one more strongly, and the pill shows "3/12" style counts (red "0/0" when nothing matches).
+- [ ] ⌄ / ⌃ (or the keyboard's search key) jump to the next / previous match and wrap around at the ends.
+- [ ] With the keyboard up, tap the page: only the keyboard hides (no link opens); the pill drops to the bottom and stays.
+- [ ] With the keyboard down, the page scrolls and taps normally; the pill stays.
+- [ ] Only ✕ closes Find: the pill slides down and fades, highlights disappear, the bottom bar returns.
+- [ ] Go to another page while Find is open: the search runs again on the new page.
