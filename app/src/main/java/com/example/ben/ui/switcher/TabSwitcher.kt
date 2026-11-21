@@ -3,6 +3,7 @@ package com.example.ben.ui.switcher
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -27,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +62,7 @@ import com.example.ben.ui.theme.BenShapes
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -73,8 +76,8 @@ import kotlin.math.roundToInt
  *
  * The carousel cuts off anything outside its own area, so a card that's zooming (entering,
  * opening a tab) or being swiped away is drawn above it instead, with its carousel copy hidden.
- * - "Clear All Tabs" appears after the first close. (Its animation is still to be redone; for
- *   now it closes every tab at once.)
+ * - "Clear All Tabs" appears after the first close. It throws the visible cards off the top
+ *   the same way (centre first, neighbours just after), then closes every tab.
  *
  * @param progress shared with the bottom bar: 0 = page full screen, 1 = carousel.
  * @param pageBounds where the page sits on screen. The card stands for the page plus the top
@@ -118,6 +121,8 @@ fun TabSwitcher(
     var shift by remember { mutableFloatStateOf(0f) }
     var shiftFrom by remember { mutableIntStateOf(Int.MAX_VALUE) }
     var shiftJob by remember { mutableStateOf<Job?>(null) }
+    var clearTime by remember { mutableFloatStateOf(0f) } // seconds since Clear All was tapped
+    var clearCentre by remember { mutableIntStateOf(0) }
     var zoomingIn by remember { mutableStateOf(false) } // opening a tab: its card grows to full screen
     // Entering: until the card has shrunk all the way into the carousel.
     val zoomingOut by remember { derivedStateOf { progress.value < 1f } }
@@ -155,6 +160,10 @@ fun TabSwitcher(
         }
         val currentFocusBounds by rememberUpdatedState(focusBounds)
 
+        LaunchedEffect(Unit) {
+            snapshotFlow { pager.isScrollInProgress }.collect { if (it) swipe.settle() }
+        }
+
         // Enter: once the current tab's snapshot is loaded and its card is placed, zoom out.
         LaunchedEffect(Unit) {
             activeThumbnail = activeTabId?.let { thumbnails.load(it)?.asImageBitmap() }
@@ -164,7 +173,8 @@ fun TabSwitcher(
         }
 
         fun open(index: Int) {
-            if (exiting || clearing || swipe.cardId != null || index !in shown.indices) return
+            if (exiting || clearing || swipe.flying || index !in shown.indices) return
+            swipe.settle()
             exiting = true
             val id = shown[index].id
             scope.launch {
@@ -203,7 +213,8 @@ fun TabSwitcher(
             onCloseTab(id)
             shiftJob?.cancel()
             shiftJob = scope.launch {
-                animate(shift, 0f, animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium)) { v, _ ->
+                val slide = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium, visibilityThreshold = 0.5f)
+                animate(shift, 0f, animationSpec = slide) { v, _ ->
                     shift = v
                 }
                 shiftFrom = Int.MAX_VALUE
@@ -214,11 +225,34 @@ fun TabSwitcher(
         // The cards' touch handlers outlive this composition: they call the latest version.
         val onCardGone by rememberUpdatedState<(String) -> Unit>(::removeClosed)
 
+        val flySpeedPx = with(density) { MinFlySpeed.toPx() }
+        val flyAccelPx = with(density) { FlyAcceleration.toPx() }
+
+        // Clear All: the visible cards are thrown off the top like a swiped card (centre first,
+        // its neighbours [ClearStagger] later); once the last one is gone every tab closes.
         fun clearAll() {
-            if (clearing || exiting) return
+            if (clearing || exiting || swipe.flying) return
+            val card = focusBounds ?: return
+            swipe.settle()
             clearing = true
+            clearTime = 0f
+            clearCentre = pager.currentPage
             haptics.medium()
-            onClearAll()
+            val distance = card.bottom + with(density) { OffScreenMargin.toPx() }
+            val total = flyDuration(flySpeedPx, flyAccelPx, distance) + ClearStagger
+            scope.launch {
+                // A clock for the throw; the motion itself speeds up (flyDistance).
+                animate(0f, total, animationSpec = tween((total * 1000).roundToInt(), easing = LinearEasing)) { t, _ ->
+                    clearTime = t
+                }
+                onClearAll()
+            }
+        }
+
+        // Card [k] places from the centre during Clear All: its offset (px, up is negative).
+        fun clearOffset(k: Int): Float {
+            val t = clearTime - abs(k) * ClearStagger
+            return if (t <= 0f) 0f else -flyDistance(flySpeedPx, flyAccelPx, t)
         }
 
         // Zoom between the card's resting place and the full page (0 = full page, 1 = card).
@@ -236,9 +270,17 @@ fun TabSwitcher(
             clip = true
         }
 
-        // The card drawn above the carousel right now, if any.
-        val overlayTab = shown.firstOrNull { it.id == swipe.cardId }
-            ?: if (zoomingOut || zoomingIn) shown.getOrNull(pager.currentPage) else null
+        // The cards drawn above the carousel right now (index in `shown` + vertical offset).
+        val swipedIndex = shown.indexOfFirst { it.id == swipe.cardId }
+        val overlay: List<Pair<Int, () -> Float>> = when {
+            clearing -> (clearCentre - 1..clearCentre + 1)
+                .filter { it in shown.indices }
+                .map { i -> i to { clearOffset(i - clearCentre) } }
+            swipedIndex >= 0 -> listOf(swipedIndex to { swipe.offset })
+            (zoomingOut || zoomingIn) && pager.currentPage in shown.indices -> listOf(pager.currentPage to { 0f })
+            else -> emptyList()
+        }
+        val overlayIds = overlay.map { shown[it.first].id }.toSet()
 
         val idle = ready && !exiting && !clearing
 
@@ -257,7 +299,7 @@ fun TabSwitcher(
                 contentPadding = PaddingValues(horizontal = sidePadding),
                 pageSpacing = PageSpacing,
                 beyondViewportPageCount = 1,
-                userScrollEnabled = idle && swipe.cardId == null && !sliding,
+                userScrollEnabled = idle && !swipe.flying && !sliding, // a springing-back card settles at once
                 key = { shown[it].id },
                 verticalAlignment = Alignment.Top,
             ) { index ->
@@ -275,7 +317,7 @@ fun TabSwitcher(
                     chromeAlpha = { progress.value },
                     cardLayer = { zoom(isFocus) },
                     topBandFraction = stripFraction,
-                    interactive = idle && swipe.cardId == null,
+                    interactive = idle && !swipe.flying,
                     onTap = { open(index) },
                     cardGestures = Modifier.pointerInput(id) {
                         detectSwipeUp(
@@ -302,7 +344,7 @@ fun TabSwitcher(
                     modifier = Modifier.graphicsLayer {
                         translationX = if (index >= shiftFrom) shift else 0f
                         alpha = when {
-                            id == overlayTab?.id -> 0f // drawn above the carousel instead
+                            id in overlayIds -> 0f // drawn above the carousel instead
                             !isFocus -> progress.value // neighbours fade in around the zoom
                             else -> 1f
                         }
@@ -325,27 +367,36 @@ fun TabSwitcher(
             }
         }
 
-        // The zooming or swiped card, above everything, so nothing cuts it off: it can fill the
-        // screen while zooming and travel off the top when swiped away.
-        if (overlayTab != null && focusBounds != null) {
+        // The zooming, swiped or cleared cards, above everything, so nothing cuts them off: they
+        // can fill the screen while zooming and travel off the top when thrown away.
+        if (focusBounds != null) {
             val titlePx = with(density) { CardTitleArea.toPx() }
-            TabCard(
-                tab = overlayTab,
-                thumbnails = thumbnails,
-                width = cardWidth,
-                height = cardHeight,
-                preloaded = if (overlayTab.id == activeTabId) activeThumbnail else null,
-                chromeAlpha = { progress.value },
-                cardLayer = { zoom(isFocus = true) },
-                topBandFraction = stripFraction,
-                interactive = false,
-                onTap = {},
-                swipeOffset = { if (overlayTab.id == swipe.cardId) swipe.offset else 0f },
-                // Exactly where the carousel's copy rests (its title row sits above the card).
-                modifier = Modifier.offset {
-                    IntOffset(focusBounds.left.roundToInt(), (focusBounds.top - titlePx).roundToInt())
-                },
-            )
+            overlay.forEach { (index, offsetY) ->
+                val tab = shown[index]
+                key(tab.id) {
+                    TabCard(
+                        tab = tab,
+                        thumbnails = thumbnails,
+                        width = cardWidth,
+                        height = cardHeight,
+                        preloaded = if (tab.id == activeTabId) activeThumbnail else null,
+                        chromeAlpha = { progress.value },
+                        cardLayer = { zoom(isFocus = index == pager.currentPage) },
+                        topBandFraction = stripFraction,
+                        interactive = false,
+                        onTap = {},
+                        swipeOffset = offsetY,
+                        // Exactly where the carousel's copy rests (its title row sits above the card).
+                        modifier = Modifier.offset {
+                            val pages = index - pager.currentPage - pager.currentPageOffsetFraction
+                            IntOffset(
+                                (focusBounds.left + pages * stridePx).roundToInt(),
+                                (focusBounds.top - titlePx).roundToInt(),
+                            )
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -357,3 +408,6 @@ private val ClearAllArea = 64.dp
 
 /** How far past the top of the screen a swiped card's bottom edge goes before it's closed. */
 private val OffScreenMargin = 24.dp
+
+/** Clear All: how long after the centre card its neighbours are thrown (seconds). */
+private const val ClearStagger = 0.06f

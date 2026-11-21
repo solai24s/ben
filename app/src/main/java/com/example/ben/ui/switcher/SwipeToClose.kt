@@ -89,13 +89,9 @@ class SwipeToCloseState(private val scope: CoroutineScope) {
             scope.launch {
                 val distance = offset - offScreen
                 if (distance > 0f) {
-                    // Keeps the release speed, then speeds up: distance = v*t + a*t*t/2.
                     val speed = max(-velocity, minFlySpeed)
-                    val seconds = (-speed + sqrt(speed * speed + 2f * acceleration * distance)) / acceleration
-                    val easing = Easing { f ->
-                        val t = f * seconds
-                        (speed * t + 0.5f * acceleration * t * t) / distance
-                    }
+                    val seconds = flyDuration(speed, acceleration, distance)
+                    val easing = Easing { f -> flyDistance(speed, acceleration, f * seconds) / distance }
                     val start = offset
                     animate(0f, 1f, animationSpec = tween((seconds * 1000).roundToInt().coerceAtLeast(1), easing = easing)) { f, _ ->
                         offset = start - distance * f
@@ -108,19 +104,28 @@ class SwipeToCloseState(private val scope: CoroutineScope) {
             }
         } else {
             scope.launch {
-                animate(offset, 0f, velocity, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)) { v, _ ->
-                    offset = v
-                }
+                animate(offset, 0f, velocity, SpringBack) { v, _ -> offset = v }
                 cardId = null
             }
         }
+    }
+
+    /**
+     * Something else wants the card (a tap, a sideways scroll, Clear All) while it springs back:
+     * put it straight back in place.
+     */
+    fun settle() {
+        if (cardId == null || flying) return
+        job?.cancel()
+        offset = 0f
+        cardId = null
     }
 
     /** The touch was taken over by something else (e.g. the system): spring back. */
     fun cancel(id: String) {
         if (cardId != id || flying) return
         job = scope.launch {
-            animate(offset, 0f, 0f, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)) { v, _ -> offset = v }
+            animate(offset, 0f, 0f, SpringBack) { v, _ -> offset = v }
             cardId = null
         }
     }
@@ -232,6 +237,19 @@ private class FingerTrack {
         const val SIZE = 64
     }
 }
+
+/** Thrown cards keep their speed, then speed up: distance after [t] seconds = v*t + a*t*t/2. */
+fun flyDistance(speed: Float, acceleration: Float, t: Float) = speed * t + 0.5f * acceleration * t * t
+
+/** Seconds a thrown card takes to cover [distance] (the inverse of [flyDistance]). */
+fun flyDuration(speed: Float, acceleration: Float, distance: Float) =
+    (-speed + sqrt(speed * speed + 2f * acceleration * distance)) / acceleration
+
+/**
+ * Back into place with a slight bounce. It counts as done within half a pixel of rest (the
+ * default, 0.01px, kept the card "busy" for an invisible extra half second).
+ */
+private val SpringBack = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
 
 /** How far back "just before lifting" looks. */
 private const val MomentumWindowMs = 80L

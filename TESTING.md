@@ -251,3 +251,9 @@ Not tried on the phone yet: everything below needs your eyes.
 - [ ] After a card flies away, the right neighbour slides into the middle (closing the last card: the left one slides in). Then swipe the new middle card: it lifts from exactly where it is (not offset sideways).
 - [ ] Swiping sideways still scrolls the carousel; tapping a card still opens it.
 - [ ] Clear All Tabs now closes everything at once with no animation (to be redone next).
+
+## Swipe-to-close fixes, Clear All throw (v1.43)
+- [ ] Drag a card up, hold, let go: as soon as it's back in place you can tap it, swipe it again or scroll sideways (no half-second dead time). Even mid-bounce, a tap or sideways scroll works.
+- [ ] Right after closing a card, the next card can be swiped as soon as it has slid into the middle.
+- [ ] Close one tab, then swipe the next: no flash of the first tab's picture.
+- [ ] Clear All Tabs: the middle card is thrown off the top (speeding up, like a swipe), its neighbours a moment later, then the Easter egg page shows.

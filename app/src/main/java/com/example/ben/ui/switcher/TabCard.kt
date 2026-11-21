@@ -17,7 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,8 +69,13 @@ fun TabCard(
 ) {
     val page by tab.state.collectAsState()
     val version = thumbnails.versions.collectAsState().value[tab.id]
-    val thumbnail by produceState(preloaded ?: thumbnails.cached(tab.id)?.asImageBitmap(), tab.id, version) {
-        thumbnails.load(tab.id)?.let { value = it.asImageBitmap() }
+    // Keyed by tab: a card reused for another tab (the switcher's floating copy) must never
+    // show the previous tab's picture while the new one loads.
+    var thumbnail by remember(tab.id) {
+        mutableStateOf(preloaded ?: thumbnails.cached(tab.id)?.asImageBitmap())
+    }
+    LaunchedEffect(tab.id, version) {
+        thumbnails.load(tab.id)?.let { thumbnail = it.asImageBitmap() }
     }
 
     Column(
