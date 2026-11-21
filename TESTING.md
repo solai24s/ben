@@ -137,3 +137,11 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] Open httpbin.org/headers: "Accept-Language" lists your languages, primary first (checked on the phone: "fr-FR,en-IN;q=0.9").
 - [ ] With French primary, Google results come in French (the address has hl=fr-FR), and Translate (^) translates pages into French.
 - [ ] Long-press a language → "Remove language" dialog → Confirm removes it. The last one can't be removed ("Keep at least one language").
+
+## Phase 9, step 8: Clear Browsing Data (v1.22)
+- [ ] App Settings → Clear Browsing Data: Clear History, Clear Cache, Clear Cookies and Site Data, all on, and the red pill at the bottom.
+- [ ] Turn all three off: the pill greys out and does nothing.
+- [ ] Pill → "Clear Browsing Data / The selected data will be permanently deleted." Dismiss does nothing; Confirm clears and shows "Browsing data cleared". (Checked on the phone with Clear Cache only.)
+- [ ] Clear History: the search card's History list is empty afterwards.
+- [ ] Clear Cookies and Site Data: you're signed out of websites. Afterwards, check ads are still blocked on adblock-tester.com (not checked on the phone yet, to keep your sign-ins).
+- [ ] Open tabs, pins, the Archive and your Site Settings are all still there afterwards.

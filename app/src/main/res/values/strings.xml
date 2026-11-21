@@ -94,4 +94,10 @@
     <string name="keep_one_language">Keep at least one language</string>
     <string name="search_languages">Search languages</string>
     <string name="languages_hint">Tap to make primary. Long-press to remove.</string>
+    <string name="clear_history">Clear History</string>
+    <string name="clear_cache">Clear Cache</string>
+    <string name="clear_cookies">Clear Cookies and Site Data</string>
+    <string name="clear_cookies_subtitle">Signs you out of websites</string>
+    <string name="clear_data_body">The selected data will be permanently deleted.</string>
+    <string name="browsing_data_cleared">Browsing data cleared</string>
 </resources>

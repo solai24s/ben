@@ -128,6 +128,6 @@ private fun SettingsScreenContent(
         SettingsScreen.Archive -> ArchiveScreen(viewModel, actions, onBack)
         SettingsScreen.Languages -> LanguagesScreen(viewModel, onOpen, onBack)
         SettingsScreen.AddLanguage -> AddLanguageScreen(viewModel, onBack)
-        else -> ComingSoonScreen(screen, onBack)
+        SettingsScreen.ClearBrowsingData -> ClearBrowsingDataScreen(viewModel, onBack)
     }
 }

@@ -11,6 +11,9 @@ import com.example.ben.data.settings.AppSettings
 import com.example.ben.data.settings.ArchiveAfter
 import com.example.ben.data.settings.Languages
 import com.example.ben.data.settings.SearchEngine
+import com.example.ben.engine.GeckoEngine
+import com.example.ben.engine.await
+import org.mozilla.geckoview.StorageController.ClearFlags
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -21,6 +24,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     private val prefs = AppPrefs.get(application)
     private val archiveDao = BenDatabase.get(application).archiveDao()
+    private val historyDao = BenDatabase.get(application).historyDao()
+    private val storage = GeckoEngine.runtime(application).storageController
 
     val settings: StateFlow<AppSettings> = prefs.settings
 
@@ -42,6 +47,22 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setAlwaysOpenAppLinks(on: Boolean) = prefs.setAlwaysOpenAppLinks(on)
     fun setAllowTranslate(on: Boolean) = prefs.setAllowTranslate(on)
     fun setGlobalSwitch(switch: SiteSwitch, on: Boolean) = prefs.setGlobalSwitch(switch, on)
+
+    /**
+     * Clear Browsing Data (SPEC_PART2 §7). Open tabs, pins and the Archive are kept. Site
+     * permissions are kept too (they hold the per-site Block Trackers exceptions). Calls
+     * [onDone] on the main thread when finished.
+     */
+    fun clearBrowsingData(history: Boolean, cache: Boolean, cookies: Boolean, onDone: () -> Unit) {
+        viewModelScope.launch {
+            if (history) historyDao.deleteAll()
+            var flags = 0L
+            if (cache) flags = flags or ClearFlags.ALL_CACHES
+            if (cookies) flags = flags or ClearFlags.COOKIES or ClearFlags.DOM_STORAGES or ClearFlags.AUTH_SESSIONS
+            if (flags != 0L) runCatching { storage.clearData(flags).await() }
+            onDone()
+        }
+    }
 
     /** Languages (SPEC_PART2 §6): tapping one makes it the primary (✓). */
     fun setPrimaryLanguage(tag: String) = prefs.setLanguages(Languages.list(prefs.current), tag)

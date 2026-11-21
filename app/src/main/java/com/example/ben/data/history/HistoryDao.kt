@@ -27,6 +27,10 @@ interface HistoryDao {
     @Upsert
     suspend fun upsert(entry: HistoryEntry)
 
+    /** Clear Browsing Data → Clear History (SPEC_PART2 §7). */
+    @Query("DELETE FROM history")
+    suspend fun deleteAll()
+
     /** Records a visit. A blank [title] keeps the title already saved for that page. */
     @Transaction
     suspend fun recordVisit(url: String, title: String, time: Long) {
