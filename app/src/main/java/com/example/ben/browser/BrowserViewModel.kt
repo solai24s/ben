@@ -38,8 +38,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     val thumbnails = TabThumbnails(application)
     private val database = BenDatabase.get(application)
-    private val sitePrefs = SitePrefs.get(application)
     private val appPrefs = AppPrefs.get(application)
+    private val sitePrefs = SitePrefs.get(application)
     private val pinDao = database.pinDao()
 
     private val tabManager = TabManager(
@@ -52,6 +52,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         },
         thumbnails = thumbnails,
         scope = viewModelScope,
+        archiveAfterMs = { appPrefs.current.archiveAfter.millis },
     )
 
     val tabs: StateFlow<List<BrowserTab>> = tabManager.tabs
@@ -211,7 +212,15 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun goForward() = activeTab.value?.goForward()
     fun reload() = activeTab.value?.reload()
     fun stop() = activeTab.value?.stop()
-    fun setActive(active: Boolean) = activeTab.value?.setActive(active)
+    /**
+     * Ben came to the foreground (true) or left it (false). Pauses/resumes the page; leaving
+     * counts as the last use of the current tab, and coming back archives inactive tabs.
+     */
+    fun setActive(active: Boolean) {
+        val tab = activeTab.value
+        tab?.setActive(active)
+        if (active) tabManager.archiveInactive() else tab?.touch()
+    }
 
     /** Export Data (SPEC_PART2 §2): "Title — URL" for every open tab, one per line. */
     fun exportTabs(): String = tabs.value

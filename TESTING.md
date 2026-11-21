@@ -113,3 +113,10 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] + → type "weather": suggestions come from the new engine and say "… - <Engine> Search". Perplexity shows only your history/pins (it has no suggestions service).
 - [ ] Press Go: the results open on that engine's site.
 - [ ] Set it back to the engine you want.
+
+## Phase 9, step 5: Auto-archive (v1.19)
+- [ ] App Settings → Archive Inactive Tabs: "Tabs will automatically archive after…" and 12 hours / 1 day (✓) / 3 days / 7 days / 30 days. No "Never".
+- [ ] Pick another time: the ✓ moves, and the App Settings row says "After <time>".
+- [ ] Leave a tab unused longer than the chosen time (e.g. 12 hours overnight), then open Ben: that tab is gone from the switcher (it's in the Archive). Checked on the phone at start-up by backdating a tab.
+- [ ] The tab you were on when you left Ben is never archived when you come back to it.
+- [ ] Swiping a tab away or Clear All Tabs still sends them to the Archive (visible in step 6).

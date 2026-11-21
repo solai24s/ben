@@ -46,6 +46,8 @@ class TabManager(
     private val isDarkMode: () -> Boolean,
     private val thumbnails: TabThumbnails,
     private val scope: CoroutineScope,
+    /** "Archive Inactive Tabs": tabs unused for longer than this are archived (SPEC_PART2 §5.2). */
+    private val archiveAfterMs: () -> Long,
 ) {
     private val tabDao = database.tabDao()
     private val archiveDao = database.archiveDao()
@@ -81,7 +83,19 @@ class TabManager(
     }
 
     private suspend fun restore() {
-        val restored = tabDao.all().map { row ->
+        // Tabs left unused for too long go straight to the Archive (on app start, every tab counts).
+        val now = System.currentTimeMillis()
+        val (stale, fresh) = tabDao.all().partition { now - it.lastUsed > archiveAfterMs() }
+        if (stale.isNotEmpty()) {
+            val entries = stale
+                .filter { it.url.isNotEmpty() && it.url != "about:blank" }
+                .map { ArchiveEntry(url = it.url, title = it.title, archivedAt = now) }
+            writes.launch {
+                archiveDao.insertAll(entries)
+                stale.forEach { tabDao.delete(it.id) }
+            }
+        }
+        val restored = fresh.map { row ->
             createTab(
                 id = row.id,
                 createdAt = row.createdAt,
@@ -109,6 +123,8 @@ class TabManager(
     /** Makes a tab the current one: wakes it, pauses the others, puts old ones to sleep. */
     fun activate(id: String) {
         val tab = find(id) ?: return
+        // The tab being left was in use until now.
+        activeTab.value?.takeIf { it !== tab }?.touch()
         activeId.value = id
         tab.touch()
         tab.wake()
@@ -152,6 +168,25 @@ class TabManager(
         thumbnails.deleteAll()
         archive(list)
         writes.launch { tabDao.deleteAll() }
+    }
+
+    /**
+     * Auto-archive (SPEC_PART2 §5.2), run when Ben comes back to the foreground: every tab not
+     * used for longer than the chosen time goes to the Archive, except the current tab.
+     */
+    fun archiveInactive() {
+        if (!_loaded.value) return // restore() does it at start-up
+        val now = System.currentTimeMillis()
+        val stale = _tabs.value.filter { it.id != activeId.value && now - it.lastUsed.value > archiveAfterMs() }
+        if (stale.isEmpty()) return
+        stale.forEach { watchers.remove(it.id)?.cancel() }
+        _tabs.value = _tabs.value - stale.toSet()
+        stale.forEach {
+            it.close()
+            thumbnails.delete(it.id)
+        }
+        archive(stale)
+        writes.launch { stale.forEach { tabDao.delete(it.id) } }
     }
 
     /** Saves every tab right away and closes the engine sessions (the screen is going away). */
