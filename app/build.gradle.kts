@@ -17,8 +17,10 @@ android {
         applicationId = "com.example.ben"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // Bump `revision` for every build installed on the phone: 1 → "1.01", 2 → "1.02", …
+        val revision = 2
+        versionCode = 100 + revision
+        versionName = "1.%02d".format(revision)
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

@@ -55,6 +55,7 @@ import kotlinx.coroutines.launch
  * - Submitting (SPEC §5.6): the page starts loading at once while the card grows to fill
  *   the screen (its pill rides up to the top, the keyboard slides down), then the whole thing
  *   fades away to reveal the page, and [onClosed] lets the bottom bar come back.
+ *   [onCovered] runs at the moment the card fills the screen (to swap what's behind it).
  */
 @Composable
 fun SearchOverlay(
@@ -67,6 +68,7 @@ fun SearchOverlay(
     onSubmit: (String) -> Unit,
     onVoice: (() -> Unit)?,
     onClosed: () -> Unit,
+    onCovered: () -> Unit = {},
 ) {
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
@@ -95,6 +97,7 @@ fun SearchOverlay(
             morphing = true
             scope.launch {
                 morph.animateTo(1f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))
+                onCovered()
                 fade.animateTo(0f, tween(durationMillis = 180))
                 onClosed()
             }

@@ -1,6 +1,8 @@
 package com.example.ben.ui.browser
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
@@ -27,63 +28,138 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
+import com.example.ben.R
 import com.example.ben.browser.BrowserViewModel
+import com.example.ben.engine.await
 import com.example.ben.search.SearchViewModel
 import com.example.ben.ui.search.SearchMode
 import com.example.ben.ui.search.SearchOverlay
 import com.example.ben.ui.search.rememberVoiceSearch
+import com.example.ben.ui.switcher.TabSwitcher
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import org.mozilla.geckoview.GeckoView
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * The browser screen. The page fills everything below the status bar; the bottom bar (with
- * the loading bar on its top edge) floats over the bottom of the page and slides away on
- * scroll. The page menu and the search card open on top.
+ * The browser screen. Layers, bottom to top:
+ * 1. the current tab's page (fills everything below the status bar),
+ * 2. the easter egg page (no tabs) or the tab switcher,
+ * 3. the bottom bar with the loading bar on its top edge (slides away on scroll),
+ * 4. the page menu and the search card.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel) {
+    val tabs by viewModel.tabs.collectAsState()
+    val activeTab by viewModel.activeTab.collectAsState()
+    val loaded by viewModel.loaded.collectAsState()
     val page by viewModel.page.collectAsState()
     val history by searchViewModel.history.collectAsState()
     val suggestions by searchViewModel.suggestions.collectAsState()
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchMode by rememberSaveable { mutableStateOf(SearchMode.NewSearch) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
+    var switcherOpen by rememberSaveable { mutableStateOf(false) }
+    var openingSwitcher by remember { mutableStateOf(false) }
+    var closeSwitcherWhenCovered by remember { mutableStateOf(false) }
+    var geckoView by remember { mutableStateOf<GeckoView?>(null) }
+    var pageBounds by remember { mutableStateOf<Rect?>(null) }
+
+    val noTabs = loaded && tabs.isEmpty()
+
+    // Bottom bar look: 0 = page bar, 1 = switcher / easter egg bar (gear instead of ^).
+    val switcherProgress = remember { Animatable(0f) }
+    val homeProgress = remember { Animatable(0f) }
+    var firstLoad by remember { mutableStateOf(true) }
+    LaunchedEffect(loaded, noTabs) {
+        if (!loaded) return@LaunchedEffect
+        if (noTabs) {
+            // Last tab gone (or none at launch): the switcher closes, the easter egg page shows.
+            homeProgress.snapTo(max(homeProgress.value, switcherProgress.value))
+            switcherOpen = false
+            switcherProgress.snapTo(0f)
+            if (firstLoad) homeProgress.snapTo(1f) else homeProgress.animateTo(1f, BarMorphSpring)
+        } else {
+            homeProgress.animateTo(0f, BarMorphSpring)
+        }
+        firstLoad = false
+    }
+    val barProgress = { max(homeProgress.value, switcherProgress.value) }
+
     fun openSearch(mode: SearchMode) {
         menuOpen = false
         searchMode = mode
         searchOpen = true
     }
 
-    // Nothing open yet (cold start): the search card opens by itself (SPEC §4.1).
+    // Cold start with no tabs: the search card opens by itself (SPEC §4.1).
     var launchHandled by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        if (!launchHandled) {
+    LaunchedEffect(loaded) {
+        if (loaded && !launchHandled) {
             launchHandled = true
-            if (page.isBlank) openSearch(SearchMode.NewSearch)
+            if (viewModel.tabs.value.isEmpty()) openSearch(SearchMode.NewSearch)
         }
     }
 
-    val voiceSearch = rememberVoiceSearch { spoken ->
-        viewModel.submit(spoken)
-        searchOpen = false
+    // Snapshot the current page, then open the switcher (it zooms the page out into its card).
+    fun openSwitcher() {
+        val tab = activeTab ?: return
+        if (switcherOpen || openingSwitcher) return
+        openingSwitcher = true
+        menuOpen = false
+        scope.launch {
+            val snapshot = geckoView?.let { view ->
+                withTimeoutOrNull(500) { runCatching { view.capturePixels().await() }.getOrNull() }
+            }
+            snapshot?.let { viewModel.saveThumbnail(tab.id, it) }
+            switcherProgress.snapTo(0f)
+            switcherOpen = true
+            openingSwitcher = false
+        }
     }
 
-    // System back goes back in page history. With none left, Android's default runs (leave the
-    // app). Phase 4 changes that to "show the tab switcher" (SPEC §7.6).
-    BackHandler(enabled = page.canGoBack && !searchOpen && !menuOpen) { viewModel.goBack() }
+    // + opens a new tab (SPEC §5.3); editing the address stays in the current tab.
+    fun submit(text: String) {
+        viewModel.submit(text, inNewTab = searchMode == SearchMode.NewSearch)
+        if (switcherOpen) closeSwitcherWhenCovered = true
+    }
 
-    // Bottom bar: shown unless a card is open, the user is typing into the page, or they
-    // scrolled down. It slides by its own height on a spring.
+    val voiceSearch = rememberVoiceSearch { spoken ->
+        viewModel.submit(spoken, inNewTab = searchMode == SearchMode.NewSearch)
+        searchOpen = false
+        switcherOpen = false
+        scope.launch { switcherProgress.snapTo(0f) }
+    }
+
+    // Back on a page: back in history; with none left, the tab switcher (SPEC §7.6 [CONFIRM]).
+    BackHandler(enabled = activeTab != null && !switcherOpen && !searchOpen && !menuOpen) {
+        if (page.canGoBack) viewModel.goBack() else openSwitcher()
+    }
+
+    // The bottom bar hides on scroll down, while typing into the page, and under the cards.
+    val homeLike = noTabs || switcherOpen
     val overlayOpen = searchOpen || menuOpen
-    val typingInPage = WindowInsets.isImeVisible && !overlayOpen
-    val barVisible = !overlayOpen && !typingInPage && (page.isBlank || !page.scrolledDown)
+    val typingInPage = WindowInsets.isImeVisible && !overlayOpen && !homeLike
+    val barVisible = !overlayOpen && !typingInPage && (homeLike || page.isBlank || !page.scrolledDown)
     var barHeightPx by remember { mutableIntStateOf(0) } // includes the navigation bar area
     val barOffsetPx = animateFloatAsState(
         targetValue = if (barVisible) 0f else barHeightPx.toFloat(),
@@ -103,31 +179,64 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                 // Make room for the keyboard when typing into the page (not for the search
                 // card's keyboard: the page shouldn't jump behind the card).
-                .then(if (overlayOpen) Modifier else Modifier.imePadding()),
+                .then(if (overlayOpen || homeLike) Modifier else Modifier.imePadding())
+                .onGloballyPositioned { pageBounds = Rect(it.positionInRoot(), it.size.toSize()) },
         ) {
-            GeckoPage(
-                session = viewModel.tab.session,
-                toolbarMaxHeightPx = barHeightPx,
-                visibleToolbarPx = { (barHeightPx - barOffsetPx.value).roundToInt().coerceAtLeast(0) },
-                modifier = Modifier.fillMaxSize(),
-            )
-            if (page.isBlank) EmptyPage()
+            activeTab?.let { tab ->
+                GeckoPage(
+                    session = tab.session,
+                    toolbarMaxHeightPx = barHeightPx,
+                    visibleToolbarPx = { (barHeightPx - barOffsetPx.value).roundToInt().coerceAtLeast(0) },
+                    onViewChanged = { geckoView = it },
+                    onOutgoingCaptured = viewModel::saveThumbnailOf,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
 
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .offset { IntOffset(0, barOffsetPx.value.roundToInt()) },
-        ) {
-            // When the bar is hidden the loading bar stays visible at the bottom edge.
-            LoadingBar(progress = page.progress, isLoading = page.isLoading)
-            BottomBar(
-                onNewSearch = { openSearch(SearchMode.NewSearch) },
-                onOpenPageMenu = { menuOpen = true },
-                modifier = Modifier
-                    .onSizeChanged { barHeightPx = it.height }
-                    .navigationBarsPadding(),
+        if (noTabs) EasterEggPage()
+
+        if (switcherOpen && tabs.isNotEmpty()) {
+            TabSwitcher(
+                tabs = tabs,
+                activeTabId = activeTab?.id,
+                thumbnails = viewModel.thumbnails,
+                pageBounds = pageBounds,
+                progress = switcherProgress,
+                bottomBarHeight = 64.dp,
+                backEnabled = !searchOpen,
+                onOpenTab = viewModel::openTab,
+                onCloseTab = viewModel::closeTab,
+                onClearAll = viewModel::closeAllTabs,
+                onClosed = { switcherOpen = false },
             )
+        }
+
+        if (loaded) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .offset { IntOffset(0, barOffsetPx.value.roundToInt()) },
+            ) {
+                // When the bar is hidden the loading bar stays visible at the bottom edge.
+                LoadingBar(progress = page.progress, isLoading = page.isLoading && !homeLike)
+                val backgroundTabIds = tabs
+                    .filter { it.id != activeTab?.id }
+                    .sortedByDescending { it.lastUsed.value }
+                    .take(2)
+                    .map { it.id }
+                BottomBar(
+                    switcherProgress = barProgress,
+                    tabStack = { TabStack(backgroundTabIds, viewModel.thumbnails) },
+                    onOpenSwitcher = ::openSwitcher,
+                    onNewSearch = { openSearch(SearchMode.NewSearch) },
+                    onOpenPageMenu = { menuOpen = true },
+                    onOpenSettings = {
+                        Toast.makeText(context, R.string.settings_coming, Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.onSizeChanged { barHeightPx = it.height },
+                )
+            }
         }
 
         TempPageMenu(
@@ -140,7 +249,6 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
             onReload = viewModel::reload,
         )
 
-        // Both modes load in this tab for now. Phase 4: NewSearch opens a new tab instead.
         SearchOverlay(
             visible = searchOpen,
             mode = searchMode,
@@ -148,9 +256,20 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
             history = history,
             suggestions = suggestions,
             onQueryChange = searchViewModel::onQueryChange,
-            onSubmit = viewModel::submit,
+            onSubmit = ::submit,
             onVoice = voiceSearch,
             onClosed = { searchOpen = false },
+            // The card now covers the screen: close the switcher behind it, so the new tab's
+            // page is what the card fades away to.
+            onCovered = {
+                if (closeSwitcherWhenCovered) {
+                    closeSwitcherWhenCovered = false
+                    switcherOpen = false
+                    scope.launch { switcherProgress.snapTo(0f) }
+                }
+            },
         )
     }
 }
+
+private val BarMorphSpring = spring<Float>(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)

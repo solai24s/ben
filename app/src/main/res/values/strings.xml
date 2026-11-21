@@ -4,7 +4,6 @@
     <string name="forward">Forward</string>
     <string name="reload">Reload</string>
     <string name="stop">Stop loading</string>
-    <string name="empty_page_hint">Tap + to search</string>
     <string name="search_hint">Search…</string>
     <string name="new_search">New search</string>
     <string name="voice_search">Voice search</string>
@@ -15,4 +14,9 @@
     <string name="dismiss_search">Close search</string>
     <string name="page_menu">Page menu</string>
     <string name="close_menu">Close menu</string>
+    <string name="tab_switcher">Tabs</string>
+    <string name="app_settings">App Settings</string>
+    <string name="settings_coming">App Settings arrive in Phase 9</string>
+    <string name="clear_all_tabs">Clear All Tabs</string>
+    <string name="new_tab_title">New tab</string>
 </resources>

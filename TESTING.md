@@ -31,3 +31,17 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] Loading a page shows a thin colourful line with a moving shimmer on the bar's top edge; it fades out when done.
 - [ ] Submitting a search: the card grows to fill the screen (pill rides to the top, keyboard slides down), the page fades in, then the bar slides up.
 - [ ] Settings → Accessibility → "Remove animations" ON: all of the above happens instantly.
+
+## Phase 4: Tabs + tab switcher (v1.02)
+- [ ] + then a search opens a **new tab**; editing the address (^ → address pill) stays in the same tab.
+- [ ] A link that opens a new window (e.g. `target=_blank`) opens a new tab.
+- [ ] Tab-stack button (bottom left) shows thumbnails of your 2 most recent other tabs; grey placeholders when there are none.
+- [ ] Tap the tab stack: the page zooms out into its card; the grey bar slides down; + stays; a gear fades in.
+- [ ] Swipe between cards: always snaps to one centred card; neighbours peek in at the edges.
+- [ ] Tap a card: it zooms back to full screen and that tab opens.
+- [ ] Swipe the centre card up past halfway (or flick): it flies off and closes (light vibration). Drag a little and let go: it springs back.
+- [ ] After closing, the right neighbour slides into the centre (or the left one if it was the last card).
+- [ ] "Clear All Tabs" fades in after the first close; tapping it sends all cards up and shows the "B" easter egg page.
+- [ ] Easter egg page: tapping the B wobbles it; the bar shows only + and the gear.
+- [ ] Back on a page with no history opens the switcher; Back in the switcher returns to your tab.
+- [ ] Swipe Ben away from recents and reopen: your tabs come back (with back/forward history), on the tab you used last.

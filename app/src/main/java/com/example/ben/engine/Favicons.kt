@@ -6,18 +6,14 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoWebExecutor
 import org.mozilla.geckoview.WebRequest
 import org.mozilla.geckoview.WebResponse
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /**
  * Site icons, cached per host as small PNG files in the app's cache folder.
@@ -84,9 +80,5 @@ object Favicons {
         } ?: return null
         if (raw.width <= MAX_SIZE_PX && raw.height <= MAX_SIZE_PX) return raw
         return Bitmap.createScaledBitmap(raw, MAX_SIZE_PX, MAX_SIZE_PX, true)
-    }
-
-    private suspend fun <T> GeckoResult<T>.await(): T? = suspendCancellableCoroutine { cont ->
-        accept({ cont.resume(it) }, { cont.resumeWithException(it ?: Exception("fetch failed")) })
     }
 }

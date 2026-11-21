@@ -7,6 +7,8 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 ## How to work with the owner
 - The owner is a beginner with Git, Gradle and Android tooling. Explain what you're doing in plain language, briefly.
 - Work in phases (SPEC §14). For each phase: give a short plan first, then build it, **install it on the owner's phone** (`.\gradlew.bat installDebug`, phone on USB), add a short "what to test" list for the phase to `TESTING.md`, **commit**, and summarise what changed and what to test.
+- **Version:** every build installed on the phone bumps `revision` in `app/build.gradle.kts` (versionName `1.xx`: 1 → 1.01, 2 → 1.02, …). Mention the version in the summary.
+- **Installing:** run `tools/install-on-phone.sh` (Git Bash). It runs installDebug and taps the phone's "Continue installation" prompt. The owner has allowed automating the phone over adb (taps, swipes, screenshots) for installing and testing. Check Ben is in the foreground before sending input, because the owner may be using the phone.
 - **Don't start the next phase until the owner says go.**
 - Ask only about choices that are hard to undo. Otherwise pick the sensible default and note it.
 - **[CONFIRM]** items in the spec: build the stated default, keep it easy to change, and list it in the summary.
@@ -49,20 +51,25 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Updating GeckoView: change `geckoview` in `libs.versions.toml`. The newest stable version is listed at `https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml`.
 
 ## Current status
-- **Phase 3 done** (bottom bar, hide on scroll, loading bar, search → page morph). Waiting for the owner's "go" for Phase 4.
+- **Phase 4 done** (multiple tabs, tab switcher, easter egg page, session restore). Version **1.02**. Waiting for the owner's "go" for Phase 5.
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
-- Code layout: `engine/` (GeckoEngine = the one runtime, Favicons), `browser/` (BrowserTab = one GeckoSession + `StateFlow<PageState>`, BrowserViewModel, UrlInput), `data/` (Room: BenDatabase, history), `search/` (SearchViewModel, GoogleSuggestions), `ui/browser/`, `ui/search/`, `ui/common/` (one composable per file), `ui/theme/Motion.kt` (shared springs/fades).
-- Placeholders to replace: `TempPageMenu` (→ real page menu, Phase 5), `TabStackButton` placeholders (→ thumbnails + opens switcher, Phase 4), `EmptyPage` (→ easter egg page, Phase 4), icons in `res/drawable/ic_*.xml` (Material Icons, swap for Material Symbols).
-- Room schema JSON is exported to `app/schemas/`. Commit it. Bump the DB version and add a migration when tables change.
+- Code layout:
+  - `engine/`: GeckoEngine (the one runtime), Favicons, TabThumbnails (WebP files in `filesDir/thumbnails`), GeckoResults (`await`).
+  - `browser/`: TabManager (owns all tabs, saves/restores them, max 4 awake sessions), BrowserTab (one GeckoSession + `StateFlow<PageState>`, can sleep/wake), BrowserViewModel, UrlInput.
+  - `data/`: Room BenDatabase v2 with history, tabs and archive.
+  - `search/`, `ui/search/`: the search card.
+  - `ui/switcher/`: TabSwitcher, TabCard, ClearAllButton.
+  - `ui/browser/`: BrowserScreen, BottomBar, TabStack, GeckoPage, LoadingBar, EasterEggPage, TempPageMenu.
+  - `ui/common/`: Scrim, BenGradient, BenMark, Haptics.
+- Placeholders to replace: `TempPageMenu` (→ real page menu, Phase 5), `BenMark` (placeholder "B", final art Phase 10), the gear (shows a toast until App Settings in Phase 9), icons in `res/drawable/ic_*.xml` (Material Icons, swap for Material Symbols).
+- Room schema JSON is exported to `app/schemas/`. Commit it. Bump the DB version and add an AutoMigration when tables change.
 
 ## Known issues
-- Back with no page history leaves the app (Android default). SPEC §7.6 wants the tab switcher. That comes in Phase 4.
-- Links that open a new window load in the same tab for now (single tab). They get a real new tab in Phase 4.
-- The search card's "new search" mode loads in the current tab until Phase 4 adds tabs.
 - The loading bar stays on the bottom bar's edge even with the page menu open. SPEC §7.2 moves it to the menu card's top edge (Phase 5).
-- The morph is an approximation of a shared-element transform: the card grows to full screen, then fades to reveal the page. If the new page hasn't painted yet, the old page shows briefly during the fade.
-- Nothing is saved yet: closing the app forgets the page (session restore is Phase 4). History *is* saved.
+- The search morph is an approximation of a shared-element transform: the card grows to full screen, then fades to reveal the page.
+- Restored or sleeping tabs reload from the network when opened, so they can be blank for a few seconds. The switcher's zoom-in can reveal a blank page while that happens.
 - Favicons: GeckoView has no favicon API. Ben fetches `<site>/favicon.ico` through the engine (anonymous). Sites that only declare icons with `<link rel=icon>` get a letter badge. A more accurate fix is a small built-in extension that reads the page's icon links (Phase 6 or 10).
+- Closed tabs are written to the `archive` table, but there's no Archive screen until Phase 9.
 
 ## Decisions log
 - 2026-11-21: Packaged only `arm64-v8a` to keep the APK size down.
@@ -77,3 +84,8 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-21: Phase 3: hide on scroll uses GeckoView's dynamic toolbar. The page fills down to the screen bottom, and the bar floats over it. `setDynamicToolbarMaxHeight(bar height)` plus `setVerticalClipping(-visible bar px)` run every frame, so the page never re-lays out while the bar slides. Direction comes from `ScrollDelegate.onScrollChanged`: any change hides/shows it, and the top of the page always shows it.
 - 2026-11-21: Phase 3: the bar also hides while typing into a page (keyboard up) and while the search card or page menu is open. When hidden, the loading bar stays visible at the screen's bottom edge.
 - 2026-11-21: Phase 3: ^ opens a small temporary page menu (address, back, forward, reload) so navigation isn't lost before Phase 5.
+- 2026-11-21: Phase 4: [CONFIRM] defaults: switcher order = by creation (new tabs on the right). Tapping a card opens it. Back with no page history opens the switcher. Closed tabs go to the Archive.
+- 2026-11-21: Phase 4: one GeckoView for all tabs. Switching tabs swaps its session, snapshotting the outgoing page first (thumbnails stay fresh). The switcher's card has the page's aspect ratio, so the zoom is a uniform scale between the card's resting bounds and the page bounds.
+- 2026-11-21: Phase 4: links that open a new window get a fresh unopened GeckoSession returned from `onNewSession` (GeckoView opens it). The new tab is activated on the next main-loop turn. GeckoPage only attaches *open* sessions, because `GeckoView.setSession` would otherwise try to open it with a default runtime.
+- 2026-11-21: Phase 4: the first scroll report after a page load or tab restore only sets a baseline, so a restored scroll position doesn't hide the bar.
+- 2026-11-21: Versioning starts: 1.01 = first Phase 4 install, 1.02 = Phase 4 fixes.

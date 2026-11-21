@@ -1,0 +1,244 @@
+package com.example.ben.browser
+
+import android.os.Handler
+import android.os.Looper
+import com.example.ben.data.BenDatabase
+import com.example.ben.data.archive.ArchiveEntry
+import com.example.ben.data.tabs.TabEntity
+import com.example.ben.engine.TabThumbnails
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import org.mozilla.geckoview.GeckoResult
+import org.mozilla.geckoview.GeckoRuntime
+import org.mozilla.geckoview.GeckoSession
+import java.util.UUID
+
+/**
+ * Owns every tab and its GeckoSession (SPEC §1). Saves tabs to Room as they change and
+ * restores them on launch, reopening the tab used last (SPEC §4.1).
+ *
+ * Memory: only the [MAX_AWAKE_TABS] most recently used tabs keep a running engine session.
+ * Older ones are put to sleep and wake up (with their history) when opened again.
+ */
+class TabManager(
+    private val runtime: GeckoRuntime,
+    database: BenDatabase,
+    private val thumbnails: TabThumbnails,
+    private val scope: CoroutineScope,
+) {
+    private val tabDao = database.tabDao()
+    private val archiveDao = database.archiveDao()
+    private val historyDao = database.historyDao()
+
+    // Database writes that must finish even if the screen goes away.
+    private val writes = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val _tabs = MutableStateFlow<List<BrowserTab>>(emptyList())
+
+    /** All tabs, in switcher order (by creation; new tabs on the right). */
+    val tabs: StateFlow<List<BrowserTab>> = _tabs.asStateFlow()
+
+    private val activeId = MutableStateFlow<String?>(null)
+    val activeTab: StateFlow<BrowserTab?> = combine(_tabs, activeId) { tabs, id -> tabs.find { it.id == id } }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    private val _loaded = MutableStateFlow(false)
+
+    /** False until saved tabs have been read from the database. */
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+
+    private val watchers = mutableMapOf<String, Job>()
+
+    init {
+        scope.launch { restore() }
+    }
+
+    private suspend fun restore() {
+        val restored = tabDao.all().map { row ->
+            createTab(
+                id = row.id,
+                createdAt = row.createdAt,
+                lastUsed = row.lastUsed,
+                page = PageState(url = row.url, title = row.title),
+                sessionState = row.sessionState,
+            )
+        }
+        _tabs.value = restored
+        restored.forEach(::watch)
+        restored.maxByOrNull { it.lastUsed.value }?.let { activate(it.id) }
+        thumbnails.deleteAllExcept(restored.map { it.id }.toSet())
+        _loaded.value = true
+    }
+
+    /** Opens [url] in a new tab (on the right) and makes it the current tab. */
+    fun newTab(url: String) {
+        val now = System.currentTimeMillis()
+        val tab = createTab(id = UUID.randomUUID().toString(), createdAt = now, lastUsed = now)
+        add(tab)
+        activate(tab.id)
+        tab.load(url)
+    }
+
+    /** Makes a tab the current one: wakes it, pauses the others, puts old ones to sleep. */
+    fun activate(id: String) {
+        val tab = find(id) ?: return
+        activeId.value = id
+        tab.touch()
+        tab.wake()
+        tab.setActive(true)
+        val others = _tabs.value.filter { it !== tab && it.isAwake }
+        others.forEach { it.setActive(false) }
+        others.sortedByDescending { it.lastUsed.value }
+            .drop(MAX_AWAKE_TABS - 1)
+            .forEach { it.sleep() }
+    }
+
+    /**
+     * Closes a tab: it goes to the Archive (SPEC §9.6 [CONFIRM]). If it was the current tab,
+     * the tab to its right becomes current, else the one to its left (matches the switcher).
+     */
+    fun close(id: String) {
+        val list = _tabs.value
+        val index = list.indexOfFirst { it.id == id }
+        if (index < 0) return
+        val tab = list[index]
+        watchers.remove(id)?.cancel()
+        _tabs.value = list - tab
+        if (activeId.value == id) {
+            val next = list.getOrNull(index + 1) ?: list.getOrNull(index - 1)
+            if (next != null) activate(next.id) else activeId.value = null
+        }
+        tab.close()
+        thumbnails.delete(id)
+        archive(listOf(tab))
+        writes.launch { tabDao.delete(id) }
+    }
+
+    /** Clear All Tabs (SPEC §9.6): every tab goes to the Archive. */
+    fun closeAll() {
+        val list = _tabs.value
+        watchers.values.forEach { it.cancel() }
+        watchers.clear()
+        _tabs.value = emptyList()
+        activeId.value = null
+        list.forEach { it.close() }
+        thumbnails.deleteAll()
+        archive(list)
+        writes.launch { tabDao.deleteAll() }
+    }
+
+    /** Saves every tab right away and closes the engine sessions (the screen is going away). */
+    fun shutdown() {
+        watchers.values.forEach { it.cancel() }
+        val entities = _tabs.value.map(::entityOf)
+        writes.launch { entities.forEach { tabDao.upsert(it) } }
+        _tabs.value.forEach { it.close() }
+    }
+
+    fun find(id: String): BrowserTab? = _tabs.value.find { it.id == id }
+
+    fun findBySession(session: GeckoSession): BrowserTab? = _tabs.value.find { it.session === session }
+
+    private fun add(tab: BrowserTab) {
+        _tabs.value = _tabs.value + tab
+        watch(tab)
+    }
+
+    private fun createTab(
+        id: String,
+        createdAt: Long,
+        lastUsed: Long,
+        page: PageState = PageState(),
+        sessionState: String? = null,
+        engineOpensSession: Boolean = false,
+    ) = BrowserTab(
+        id = id,
+        runtime = runtime,
+        createdAt = createdAt,
+        lastUsed = lastUsed,
+        initialPage = page,
+        savedSessionState = sessionState,
+        engineOpensSession = engineOpensSession,
+        onNewWindow = ::openNewWindow,
+        onCloseRequest = { close(it.id) },
+    )
+
+    /** A link wants a new window: give GeckoView a fresh session for a new tab, then show it. */
+    private fun openNewWindow(uri: String): GeckoResult<GeckoSession> {
+        val now = System.currentTimeMillis()
+        val tab = createTab(
+            id = UUID.randomUUID().toString(),
+            createdAt = now,
+            lastUsed = now,
+            page = PageState(url = uri),
+            engineOpensSession = true,
+        )
+        add(tab)
+        // Switch to it once GeckoView has opened the session.
+        mainHandler.post { activate(tab.id) }
+        return GeckoResult.fromValue(tab.session)
+    }
+
+    /** Saves the tab whenever it changes (debounced), and records visits in History. */
+    @OptIn(FlowPreview::class)
+    private fun watch(tab: BrowserTab) {
+        watchers[tab.id] = scope.launch {
+            launch {
+                combine(
+                    tab.state.map { it.url to it.title }.distinctUntilChanged(),
+                    tab.sessionState,
+                    tab.lastUsed,
+                ) { _, _, _ -> entityOf(tab) }
+                    .debounce(SAVE_DELAY_MS)
+                    .collect { tabDao.upsert(it) }
+            }
+            launch {
+                tab.state
+                    .map { it.url to it.title }
+                    .distinctUntilChanged()
+                    .drop(1) // the starting value (blank, or restored from the database)
+                    .filter { (url, _) -> url.startsWith("https://") || url.startsWith("http://") }
+                    .collect { (url, title) -> historyDao.recordVisit(url, title, System.currentTimeMillis()) }
+            }
+        }
+    }
+
+    private fun archive(tabs: List<BrowserTab>) {
+        val now = System.currentTimeMillis()
+        val entries = tabs
+            .map { it.state.value }
+            .filter { !it.isBlank }
+            .map { ArchiveEntry(url = it.url, title = it.title, archivedAt = now) }
+        if (entries.isNotEmpty()) writes.launch { archiveDao.insertAll(entries) }
+    }
+
+    private fun entityOf(tab: BrowserTab) = TabEntity(
+        id = tab.id,
+        url = tab.state.value.url,
+        title = tab.state.value.title,
+        sessionState = tab.sessionState.value,
+        createdAt = tab.createdAt,
+        lastUsed = tab.lastUsed.value,
+    )
+
+    private companion object {
+        const val MAX_AWAKE_TABS = 4
+        const val SAVE_DELAY_MS = 300L
+    }
+}
