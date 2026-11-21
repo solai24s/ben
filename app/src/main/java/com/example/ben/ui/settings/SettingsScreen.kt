@@ -1,0 +1,16 @@
+package com.example.ben.ui.settings
+
+import androidx.annotation.StringRes
+import com.example.ben.R
+
+/** Every settings screen (SPEC_PART2). App Settings is the root; the rest open from it. */
+enum class SettingsScreen(@StringRes val title: Int) {
+    App(R.string.app_settings),
+    GlobalSiteSettings(R.string.global_site_settings),
+    SearchEngines(R.string.search_engines),
+    Languages(R.string.languages),
+    AddLanguage(R.string.languages),
+    Archive(R.string.archive),
+    ArchiveInactiveTabs(R.string.archive_inactive_tabs),
+    ClearBrowsingData(R.string.clear_browsing_data),
+}

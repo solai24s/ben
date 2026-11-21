@@ -1,0 +1,148 @@
+package com.example.ben.ui.settings
+
+import android.app.DownloadManager
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.example.ben.R
+import com.example.ben.settings.SettingsViewModel
+
+/** App Settings, the main settings screen (SPEC_PART2 §2). */
+@Composable
+fun AppSettingsScreen(
+    viewModel: SettingsViewModel,
+    actions: SettingsActions,
+    onOpen: (SettingsScreen) -> Unit,
+    onBack: () -> Unit,
+) {
+    val settings by viewModel.settings.collectAsState()
+    val context = LocalContext.current
+    val showMessage = LocalSettingsMessage.current
+    val version = remember { versionText(context) }
+    val noDownloadsApp = stringResource(R.string.no_downloads_app)
+    val nothingToExport = stringResource(R.string.export_nothing)
+    val comingLater = stringResource(R.string.coming_soon)
+
+    SettingsScaffold(title = stringResource(R.string.app_settings), onBack = onBack) {
+        item {
+            SettingsGroup(header = stringResource(R.string.section_global)) {
+                SettingsRow(
+                    label = stringResource(R.string.global_site_settings),
+                    icon = R.drawable.ic_language,
+                    onClick = { onOpen(SettingsScreen.GlobalSiteSettings) },
+                )
+            }
+        }
+        item {
+            SettingsGroup(header = stringResource(R.string.section_defaults)) {
+                SettingsRow(
+                    label = stringResource(R.string.set_default_browser),
+                    icon = R.drawable.ic_web_asset,
+                    onClick = { showMessage(comingLater) },
+                    trailing = { CheckMark(visible = false) },
+                )
+                SettingsRow(
+                    label = stringResource(R.string.search_engines),
+                    icon = R.drawable.ic_search,
+                    subtitle = settings.searchEngine.label,
+                    onClick = { onOpen(SettingsScreen.SearchEngines) },
+                )
+                SettingsRow(
+                    label = stringResource(R.string.languages),
+                    icon = R.drawable.ic_chat_bubble,
+                    onClick = { onOpen(SettingsScreen.Languages) },
+                )
+            }
+        }
+        item {
+            SettingsGroup(header = stringResource(R.string.section_storage)) {
+                SettingsRow(
+                    label = stringResource(R.string.archive),
+                    icon = R.drawable.ic_archive,
+                    onClick = { onOpen(SettingsScreen.Archive) },
+                )
+                SettingsRow(
+                    label = stringResource(R.string.archive_inactive_tabs),
+                    icon = R.drawable.ic_inbox,
+                    subtitle = stringResource(R.string.archive_after, settings.archiveAfter.label),
+                    onClick = { onOpen(SettingsScreen.ArchiveInactiveTabs) },
+                )
+                SettingsRow(
+                    label = stringResource(R.string.clear_browsing_data),
+                    icon = R.drawable.ic_backspace,
+                    onClick = { onOpen(SettingsScreen.ClearBrowsingData) },
+                )
+                SettingsRow(
+                    label = stringResource(R.string.downloads),
+                    icon = R.drawable.ic_folder,
+                    onClick = {
+                        // The phone's own Downloads list / Files app. Ben has no downloads list.
+                        try {
+                            context.startActivity(
+                                Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        } catch (e: ActivityNotFoundException) {
+                            showMessage(noDownloadsApp)
+                        }
+                    },
+                )
+                SettingsRow(
+                    label = stringResource(R.string.export_data),
+                    icon = R.drawable.ic_share,
+                    subtitle = stringResource(R.string.export_data_subtitle),
+                    onClick = {
+                        val text = actions.exportTabs()
+                        if (text.isBlank()) {
+                            showMessage(nothingToExport)
+                        } else {
+                            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                            context.startActivity(Intent.createChooser(send, null))
+                        }
+                    },
+                )
+            }
+        }
+        item {
+            SettingsGroup(header = stringResource(R.string.section_options)) {
+                SettingsSwitchRow(
+                    label = stringResource(R.string.auto_open_keyboard),
+                    icon = R.drawable.ic_keyboard,
+                    checked = settings.autoOpenKeyboard,
+                    onChange = viewModel::setAutoOpenKeyboard,
+                )
+                SettingsSwitchRow(
+                    label = stringResource(R.string.always_open_app_links),
+                    icon = R.drawable.ic_open_in_new,
+                    checked = settings.alwaysOpenAppLinks,
+                    onChange = viewModel::setAlwaysOpenAppLinks,
+                )
+                SettingsSwitchRow(
+                    label = stringResource(R.string.allow_translate),
+                    icon = R.drawable.ic_translate,
+                    checked = settings.allowTranslate,
+                    onChange = viewModel::setAllowTranslate,
+                )
+            }
+        }
+        item {
+            SettingsGroup(header = null, modifier = Modifier.padding(top = 20.dp)) {
+                SettingsRow(label = stringResource(R.string.ben_version), subtitle = version)
+            }
+        }
+    }
+}
+
+/** "1.11 (111)": versionName (versionCode). */
+private fun versionText(context: Context): String {
+    val info = context.packageManager.getPackageInfo(context.packageName, 0)
+    return context.getString(R.string.version_value, info.versionName ?: "?", info.longVersionCode.toInt())
+}

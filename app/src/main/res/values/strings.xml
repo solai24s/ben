@@ -16,7 +16,6 @@
     <string name="close_menu">Close menu</string>
     <string name="tab_switcher">Tabs</string>
     <string name="app_settings">App Settings</string>
-    <string name="settings_coming">App Settings arrive in Phase 9</string>
     <string name="clear_all_tabs">Clear All Tabs</string>
     <string name="new_tab_title">New tab</string>
     <string name="copy_link">Copy link</string>
@@ -48,4 +47,30 @@
     <string name="block_trackers">Block Trackers</string>
     <string name="force_dark">Force Dark Theme</string>
     <string name="go_to_app_settings">Go to App Settings</string>
+    <!-- Settings (SPEC_PART2) -->
+    <string name="confirm">Confirm</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="section_global">Global</string>
+    <string name="section_defaults">Defaults</string>
+    <string name="section_storage">Storage</string>
+    <string name="section_options">Options</string>
+    <string name="global_site_settings">Global Site Settings</string>
+    <string name="set_default_browser">Set Ben as Default Browser</string>
+    <string name="search_engines">Search Engines</string>
+    <string name="languages">Languages</string>
+    <string name="archive">Archive</string>
+    <string name="archive_inactive_tabs">Archive Inactive Tabs</string>
+    <string name="archive_after">After %1$s</string>
+    <string name="clear_browsing_data">Clear Browsing Data</string>
+    <string name="downloads">Downloads</string>
+    <string name="export_data">Export Data</string>
+    <string name="export_data_subtitle">Share your open tab URLs</string>
+    <string name="export_nothing">No open tabs to export</string>
+    <string name="auto_open_keyboard">Auto-Open Keyboard</string>
+    <string name="always_open_app_links">Always Open App Links</string>
+    <string name="allow_translate">Allow Translate</string>
+    <string name="ben_version">Ben Version</string>
+    <string name="version_value">%1$s (%2$d)</string>
+    <string name="coming_soon">This screen is being built in Phase 9.</string>
+    <string name="no_downloads_app">No app to show downloads</string>
 </resources>

@@ -84,3 +84,15 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] A site with a cookie banner (most news sites): banner hidden. Block Cookie Banners off for that site → banner returns.
 - [ ] Block Trackers off for a site → it reloads (Firefox tracking exception); on again → protected.
 - [ ] Phone in dark mode: a plain white site (info.cern.ch) turns dark; a site that's already dark stays as it is (readable). Force Dark off → original colours.
+
+## Phase 9, steps 1–2: Settings layout + App Settings (v1.12)
+- [ ] Tab switcher (or the empty easter egg page) → gear: App Settings slides in from the right.
+- [ ] ^ → Site Settings → "Go to App Settings" opens it too (the menu closes).
+- [ ] Big "App Settings" title; scroll down and it shrinks into the top bar next to ←.
+- [ ] Sections in order: Global, Defaults, Storage, Options, then "Ben Version 1.12 (112)".
+- [ ] Search Engines shows "Google" underneath; Archive Inactive Tabs shows "After 1 day".
+- [ ] Tap a row that opens a screen (e.g. Archive): it slides in from the right, App Settings slides back a little and fades. ← or Back reverses it. (Those screens say "being built" for now.)
+- [ ] Back from App Settings closes settings and you're where you were.
+- [ ] Downloads opens the phone's Downloads / Files app.
+- [ ] Export Data opens the share sheet with "Title — URL" for each open tab.
+- [ ] The three Options switches flip and stay flipped after restarting Ben (they take effect in step 9).

@@ -215,6 +215,12 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun stop() = activeTab.value?.stop()
     fun setActive(active: Boolean) = activeTab.value?.setActive(active)
 
+    /** Export Data (SPEC_PART2 §2): "Title — URL" for every open tab, one per line. */
+    fun exportTabs(): String = tabs.value
+        .map { it.state.value }
+        .filter { !it.isBlank }
+        .joinToString("\n") { page -> if (page.title.isBlank()) page.url else "${page.title} — ${page.url}" }
+
     fun openTab(id: String) = tabManager.activate(id)
     fun closeTab(id: String) = tabManager.close(id)
     fun closeAllTabs() = tabManager.closeAll()

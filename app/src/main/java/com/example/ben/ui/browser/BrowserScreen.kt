@@ -49,12 +49,16 @@ import com.example.ben.R
 import com.example.ben.browser.BrowserViewModel
 import com.example.ben.engine.await
 import com.example.ben.search.SearchViewModel
+import com.example.ben.settings.SettingsViewModel
 import com.example.ben.ui.menu.FindPill
 import com.example.ben.ui.menu.PageMenu
 import com.example.ben.ui.menu.PageMenuActions
 import com.example.ben.ui.search.SearchMode
 import com.example.ben.ui.search.SearchOverlay
 import com.example.ben.ui.search.rememberVoiceSearch
+import com.example.ben.ui.settings.SettingsActions
+import com.example.ben.ui.settings.SettingsHost
+import com.example.ben.ui.settings.SettingsScreen
 import com.example.ben.ui.switcher.TabSwitcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -67,11 +71,16 @@ import kotlin.math.roundToInt
  * 1. the current tab's page (fills everything below the status bar),
  * 2. the easter egg page (no tabs) or the tab switcher,
  * 3. the bottom bar with the loading bar on its top edge (slides away on scroll),
- * 4. the page menu and the search card.
+ * 4. the page menu and the search card,
+ * 5. the settings screens.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel) {
+fun BrowserScreen(
+    viewModel: BrowserViewModel,
+    searchViewModel: SearchViewModel,
+    settingsViewModel: SettingsViewModel,
+) {
     val tabs by viewModel.tabs.collectAsState()
     val activeTab by viewModel.activeTab.collectAsState()
     val loaded by viewModel.loaded.collectAsState()
@@ -99,6 +108,7 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
     var closeSwitcherWhenCovered by remember { mutableStateOf(false) }
     var geckoView by remember { mutableStateOf<GeckoView?>(null) }
     var pageBounds by remember { mutableStateOf<Rect?>(null) }
+    var settingsStack by rememberSaveable { mutableStateOf(emptyList<SettingsScreen>()) }
 
     val noTabs = loaded && tabs.isEmpty()
 
@@ -134,6 +144,11 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
     // Find stays open across page changes (only ✕ closes it): search the new page once loaded.
     LaunchedEffect(page.url, page.isLoading) {
         if (findOpen && !page.isLoading && findText.isNotEmpty()) viewModel.findInPage(findText)
+    }
+
+    fun openSettings() {
+        menuOpen = false
+        settingsStack = listOf(SettingsScreen.App)
     }
 
     fun openSearch(mode: SearchMode) {
@@ -264,9 +279,7 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
                     onOpenSwitcher = ::openSwitcher,
                     onNewSearch = { openSearch(SearchMode.NewSearch) },
                     onOpenPageMenu = { menuOpen = true },
-                    onOpenSettings = {
-                        Toast.makeText(context, R.string.settings_coming, Toast.LENGTH_SHORT).show()
-                    },
+                    onOpenSettings = ::openSettings,
                     modifier = Modifier.onSizeChanged { barHeightPx = it.height },
                 )
             }
@@ -313,9 +326,7 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
                     zoomOut = { viewModel.changeZoom(-1) },
                     toggleDesktop = viewModel::toggleDesktopMode,
                     setSiteSwitch = viewModel::setSiteSwitch,
-                    goToAppSettings = {
-                        Toast.makeText(context, R.string.settings_coming, Toast.LENGTH_SHORT).show()
-                    },
+                    goToAppSettings = ::openSettings,
                 )
             },
         )
@@ -359,6 +370,14 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
                     scope.launch { switcherProgress.snapTo(0f) }
                 }
             },
+        )
+
+        SettingsHost(
+            stack = settingsStack,
+            onOpen = { settingsStack = settingsStack + it },
+            onBack = { settingsStack = settingsStack.dropLast(1) },
+            viewModel = settingsViewModel,
+            actions = remember(viewModel) { SettingsActions(exportTabs = viewModel::exportTabs) },
         )
     }
 }
