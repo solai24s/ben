@@ -226,3 +226,9 @@ Not tried on the phone yet: everything below needs your eyes.
 ## Pinned tiles spacing (v1.37)
 - [ ] Pinned tiles have smaller gaps between them (16dp, across and down), so each tile is a bit bigger and still square.
 - [ ] Tile corners are a little less rounded.
+
+## Pinned row scrolls sideways, like Arc (v1.38)
+- [ ] Pinned is now one row: the first tile lines up with the pill, and the row runs off the right edge of the screen, showing about 3.4 tiles (the last one cut off).
+- [ ] Swipe the row sideways: it scrolls through all pins, with no stretch at the ends. Scrolling the page list up and down still works (and hides the keyboard).
+- [ ] Gaps between tiles are small (8dp), tiles are square, corners less rounded (16dp).
+- [ ] Long-press a pin → circled ✕ → tap it: the pin goes and the ones after it slide over.

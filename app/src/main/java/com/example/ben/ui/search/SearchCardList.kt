@@ -7,16 +7,17 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridItemScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,8 +43,12 @@ import com.example.ben.search.Suggestion
 import com.example.ben.ui.theme.BenShapes
 
 /**
- * The scrolling part of the search card: the Pinned grid (3 per row) and the History list,
- * or suggestions while typing. One grid, so removing a pin lets the others reflow on a spring.
+ * The scrolling part of the search card: the Pinned row and the History list, or suggestions
+ * while typing.
+ *
+ * Pinned is one row of square tiles that scrolls sideways, like Arc: it starts at the pill's
+ * left edge and runs off the right edge of the screen, sized so 3.4 tiles show (the cut-off
+ * one hints that it scrolls). Removing a pin lets the others slide over on a spring.
  *
  * The list scrolls within fixed bounds with no overscroll stretch (fix spec §2, §6), and
  * [topPadding] lets the first item start below the pill while scrolled items slide under it.
@@ -63,17 +68,14 @@ fun SearchCardList(
 ) {
     // The pin showing its ✕ badge (after a long-press), if any.
     var removing by remember { mutableStateOf<String?>(null) }
-    val fullWidth: (Any) -> GridItemSpan = { GridItemSpan(Columns) }
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(Columns),
+    LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topPadding + 8.dp, bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(TileGap),
         overscrollEffect = null,
     ) {
         if (showSuggestions) {
-            items(suggestions, key = { it.key() }, span = { GridItemSpan(Columns) }) { suggestion ->
+            items(suggestions, key = { it.key() }) { suggestion ->
                 when (suggestion) {
                     is Suggestion.Page -> SearchRow(
                         text = suggestion.title,
@@ -88,38 +90,56 @@ fun SearchCardList(
                     )
                 }
             }
-            return@LazyVerticalGrid
+            return@LazyColumn
         }
 
         if (pins.isNotEmpty()) {
-            item(key = "pinned-label", span = fullWidth) {
+            item(key = "pinned-label") {
                 SectionLabel(stringResource(R.string.pinned_section), Modifier.animateItem())
             }
-            items(pins, key = { "pin:${it.url}" }) { pin ->
-                PinTile(
-                    pin = pin,
-                    showRemove = removing == pin.url,
-                    onOpen = {
-                        // While a ✕ is showing, a tap just puts the tiles back to normal.
-                        if (removing != null) removing = null else onOpenPin(pin.url)
-                    },
-                    onLongPress = { removing = pin.url },
-                    onRemove = {
-                        removing = null
-                        onRemovePin(pin.url)
-                    },
+            item(key = "pinned-row") {
+                // Reaches past the list's side padding so the row scrolls off the screen edge;
+                // its own start padding keeps the first tile in line with the pill.
+                BoxWithConstraints(
                     modifier = Modifier
-                        .padding(bottom = TileGap)
-                        .then(reflowing()),
-                )
+                        .animateItem()
+                        .bleed(16.dp)
+                        .padding(bottom = 8.dp),
+                ) {
+                    val tileWidth = (maxWidth - 16.dp - TileGap * 3) / TILES_SHOWN
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(TileGap),
+                        overscrollEffect = null,
+                    ) {
+                        items(pins, key = { "pin:${it.url}" }) { pin ->
+                            PinTile(
+                                pin = pin,
+                                showRemove = removing == pin.url,
+                                onOpen = {
+                                    // While a ✕ is showing, a tap just puts the tiles back to normal.
+                                    if (removing != null) removing = null else onOpenPin(pin.url)
+                                },
+                                onLongPress = { removing = pin.url },
+                                onRemove = {
+                                    removing = null
+                                    onRemovePin(pin.url)
+                                },
+                                modifier = Modifier
+                                    .width(tileWidth)
+                                    .then(reflowing()),
+                            )
+                        }
+                    }
+                }
             }
         }
 
-        item(key = "history-label", span = fullWidth) {
+        item(key = "history-label") {
             SectionLabel(stringResource(R.string.history), Modifier.animateItem())
         }
         if (history.isEmpty()) {
-            item(key = "history-empty", span = fullWidth) {
+            item(key = "history-empty") {
                 Text(
                     text = stringResource(R.string.history_empty),
                     style = MaterialTheme.typography.bodyMedium,
@@ -128,7 +148,7 @@ fun SearchCardList(
                 )
             }
         }
-        items(history, key = { "history:${it.url}" }, span = { GridItemSpan(Columns) }) { entry ->
+        items(history, key = { "history:${it.url}" }) { entry ->
             SearchRow(
                 text = entry.displayTitle,
                 onClick = { onOpenUrl(entry.url) },
@@ -140,7 +160,7 @@ fun SearchCardList(
 }
 
 /** Tiles slide into their new places on a spring when a pin is removed (no fade: the tile fades itself). */
-private fun LazyGridItemScope.reflowing(): Modifier = Modifier.animateItem(
+private fun LazyItemScope.reflowing(): Modifier = Modifier.animateItem(
     fadeInSpec = tween(durationMillis = 150),
     placementSpec = spring(
         dampingRatio = 0.8f,
@@ -220,10 +240,11 @@ private fun Modifier.bleed(amount: Dp): Modifier = layout { measurable, constrai
     layout(placeable.width - extra, placeable.height) { placeable.place(-extra / 2, 0) }
 }
 
-private const val Columns = 3
+/** How many pinned tiles fit across the screen (the last one cut off); sets their size. */
+private const val TILES_SHOWN = 3.4f
 
-/** Space between pinned tiles, across and down (with 3 per row this also sets their size). */
-private val TileGap = 16.dp
+/** Space between pinned tiles (Arc: ~8dp). */
+private val TileGap = 8.dp
 
 /** How far a row's pressed highlight reaches past its content. */
 private val RowBleed = 8.dp

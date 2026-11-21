@@ -60,7 +60,7 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
   - `browser/`: TabManager (owns all tabs, saves/restores them, max 4 awake sessions, auto-archive, links from other apps), BrowserTab (one GeckoSession + `StateFlow<PageState>`, can sleep/wake), BrowserViewModel, UrlInput, ExternalApps (app links, tel:/intent:).
   - `data/`: Room BenDatabase v3 with history, tabs, archive and pins. SitePrefs is DataStore with per-host zoom, desktop mode and Site Settings values (only sites the user changed; others follow the global switches), held in memory. `data/settings/`: AppPrefs (DataStore "app_settings", in memory), AppSettings, SearchEngine, ArchiveAfter, Languages.
   - `settings/`: SettingsViewModel, AppIconManager (hidden). `ui/settings/`: SettingsHost (screen stack + transitions, snackbar), SettingsScaffold (LargeTopAppBar), SettingsRows, ConfirmDialog, DangerPill, one file per screen.
-  - `search/`, `ui/search/`: the search card (SearchCardList is one LazyVerticalGrid holding the Pinned tiles, History and suggestions; PinTile).
+  - `search/`, `ui/search/`: the search card (SearchCardList is one LazyColumn: a sideways LazyRow of Pinned tiles, then History or suggestions; PinTile).
   - `ui/switcher/`: TabSwitcher, TabCard, ClearAllButton.
   - `ui/menu/`: PageMenu (card that transforms to Site Settings / search, pull down by its pill), NavPill, ActionTiles, MenuRows, FindPill.
   - `ui/browser/`: BrowserScreen, BottomBar, TabStack, GeckoPage, LoadingBar, EasterEggPage.
@@ -141,4 +141,5 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-22: Switcher: title + card are centred above the bottom bar (equal-weight space above and below); Clear All sits centred in the space below. Card size still reserves ClearAllArea so the button always fits.
 - 2026-11-22: Top strip: the page sits below statusBarsIgnoringVisibility ∪ displayCutout (top). Helper v1.3 reports the background colour at the page's top edge (elementsFromPoint at y=1, first background with alpha ≥ 0.5, adjusted for Force Dark's invert+hue-rotate) as {type:topColor}; BrowserTab stores it in PageState.topColor; the strip cross-fades to it (150ms), else Ben's surfaceContainer.
 - 2026-11-22: Easter egg page: the mark is in the exact centre (the 48dp drop from SPEC §4.2 removed at the owner's request).
+- 2026-11-22: Pinned is a sideways LazyRow (like Arc) inside the search list (now a LazyColumn): starts at the pill edge, bleeds to the screen edge, tile width = (row width - 16dp - 3 gaps) / 3.4, gaps 8dp, corners 16dp (measured on Arc: ~8dp gaps, ~16dp corners, 90dp tiles).
 - 2026-11-21: Chapter 2: the pin-removal fade-up after tapping ✕ is kept (SPEC §6); only the wiggle is gone.
