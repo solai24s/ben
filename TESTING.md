@@ -202,3 +202,8 @@ Not tried on the phone yet: everything below needs your eyes.
 
 ## Pin bounce (v1.32)
 - [ ] ^ → Pin (on a page that isn't pinned): the address pill swells a little and settles back in one smooth, soft motion (no stop-start), with a tick as you tap.
+
+## Pin / Find / Share row like Arc (v1.33)
+- [ ] ^: the Pin / Find / Share row is one rounded bar; only its outer corners are rounded. The edges along the thin dark gaps are straight. The gaps are thin (2dp) and the row is a little taller.
+- [ ] Icons are thin outlines: a thumbtack for Pin, a page with a magnifier in its top-right corner for Find, three linked circles for Share.
+- [ ] Tap Pin: the thumbtack fills in (solid body) and the label says "Pinned". Tap again: back to the outline.

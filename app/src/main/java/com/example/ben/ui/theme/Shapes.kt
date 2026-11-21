@@ -23,9 +23,6 @@ object BenShapes {
     /** Pinned tiles. */
     val tile = 28.dp * ROUNDNESS
 
-    /** Inner corners of a segmented row (the edges next to the thin gaps). */
-    val segment = 6.dp * ROUNDNESS
-
     /** Pressed highlight of a list row (History, suggestions). */
     val row = 20.dp * ROUNDNESS
 

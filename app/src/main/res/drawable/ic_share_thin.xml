@@ -1,0 +1,19 @@
+<!-- Share, thin outline (three linked circles), for the page menu's action row. Drawn for Ben. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?android:attr/colorControlNormal">
+    <!-- Circles: top right, left, bottom right. -->
+    <path
+        android:pathData="M17.5,2.75A2.75,2.75 0,1 0,17.5 8.25A2.75,2.75 0,1 0,17.5 2.75Z M6.5,9.25A2.75,2.75 0,1 0,6.5 14.75A2.75,2.75 0,1 0,6.5 9.25Z M17.5,15.75A2.75,2.75 0,1 0,17.5 21.25A2.75,2.75 0,1 0,17.5 15.75Z"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="1.6" />
+    <!-- Links between them. -->
+    <path
+        android:pathData="M8.9,10.6L15.1,6.9M8.9,13.4L15.1,17.1"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round" />
+</vector>
