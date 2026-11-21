@@ -16,53 +16,104 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.example.ben.browser.BrowserViewModel
+import com.example.ben.search.SearchViewModel
+import com.example.ben.ui.search.SearchMode
+import com.example.ben.ui.search.SearchOverlay
+import com.example.ben.ui.search.rememberVoiceSearch
 
 /**
- * Phase 1 browser screen: the page fills the screen between the status bar and the bottom
- * address bar. Edge to edge: the app draws behind the system bars and pads its content so
- * nothing hides under them or under the keyboard.
+ * The browser screen: the page between the status bar and the bottom bar, with the search
+ * card on top when open. Edge to edge: the app draws behind the system bars and pads its
+ * content so nothing hides under them or under the keyboard.
  */
 @Composable
-fun BrowserScreen(viewModel: BrowserViewModel) {
+fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel) {
     val page by viewModel.page.collectAsState()
+    val history by searchViewModel.history.collectAsState()
+    val suggestions by searchViewModel.suggestions.collectAsState()
+
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var searchMode by rememberSaveable { mutableStateOf(SearchMode.NewSearch) }
+    fun openSearch(mode: SearchMode) {
+        searchMode = mode
+        searchOpen = true
+    }
+
+    // Nothing open yet (cold start): the search card opens by itself (SPEC §4.1).
+    var launchHandled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!launchHandled) {
+            launchHandled = true
+            if (page.isBlank) openSearch(SearchMode.NewSearch)
+        }
+    }
+
+    // Both modes load in this tab for now. Phase 4: NewSearch opens a new tab instead.
+    fun submit(input: String) {
+        viewModel.submit(input)
+        searchOpen = false
+    }
+
+    val voiceSearch = rememberVoiceSearch(onResult = ::submit)
 
     // System back goes back in page history. With none left, Android's default runs (leave the
     // app). Phase 4 changes that to "show the tab switcher" (SPEC §7.6).
-    BackHandler(enabled = page.canGoBack) { viewModel.goBack() }
+    BackHandler(enabled = page.canGoBack && !searchOpen) { viewModel.goBack() }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .statusBarsPadding(),
-    ) {
-        Box(
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .statusBarsPadding(),
         ) {
-            GeckoPage(session = viewModel.tab.session, modifier = Modifier.fillMaxSize())
-            if (page.isBlank) EmptyPage()
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                GeckoPage(session = viewModel.tab.session, modifier = Modifier.fillMaxSize())
+                if (page.isBlank) EmptyPage()
+            }
+
+            PageProgressBar(progress = page.progress, isLoading = page.isLoading)
+
+            TempBottomBar(
+                page = page,
+                onBack = viewModel::goBack,
+                onForward = viewModel::goForward,
+                onEditAddress = { openSearch(SearchMode.EditCurrentPage) },
+                onNewSearch = { openSearch(SearchMode.NewSearch) },
+                onReload = viewModel::reload,
+                onStop = viewModel::stop,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    // Rise above the keyboard when typing in the page, but not for the search
+                    // card's keyboard (the page shouldn't jump behind the card).
+                    .then(if (searchOpen) Modifier else Modifier.imePadding()),
+            )
         }
 
-        PageProgressBar(progress = page.progress, isLoading = page.isLoading)
-
-        AddressBar(
-            page = page,
-            onSubmit = viewModel::submit,
-            onBack = viewModel::goBack,
-            onForward = viewModel::goForward,
-            onReload = viewModel::reload,
-            onStop = viewModel::stop,
-            autoFocus = page.isBlank,
-            modifier = Modifier
-                .navigationBarsPadding()
-                .imePadding(),
+        SearchOverlay(
+            visible = searchOpen,
+            mode = searchMode,
+            currentUrl = if (page.isBlank) "" else page.url,
+            history = history,
+            suggestions = suggestions,
+            onQueryChange = searchViewModel::onQueryChange,
+            onSubmit = ::submit,
+            onOpenUrl = ::submit,
+            onVoice = voiceSearch,
+            onDismiss = { searchOpen = false },
         )
     }
 }

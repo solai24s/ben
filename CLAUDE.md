@@ -49,18 +49,27 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Updating GeckoView: change `geckoview` in `libs.versions.toml`. The newest stable version is listed at `https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml`.
 
 ## Current status
-- **Phase 1 done** (working browser). Waiting for the owner's "go" for Phase 2.
+- **Phase 2 done** (search card). Waiting for the owner's "go" for Phase 3.
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
-- Code layout: `engine/GeckoEngine` (the one runtime), `browser/` (BrowserTab = one GeckoSession + `StateFlow<PageState>`, BrowserViewModel, UrlInput), `ui/browser/` (one composable per file).
-- Phase 1 placeholders to replace: `AddressBar` (→ search card in Phase 2, bottom bar in Phase 3), `PageProgressBar` (→ gradient loading bar, Phase 3), `EmptyPage` (→ easter egg page, Phase 4), icons in `res/drawable/ic_*.xml` (Material Icons, swap for Material Symbols).
+- Code layout: `engine/` (GeckoEngine = the one runtime, Favicons), `browser/` (BrowserTab = one GeckoSession + `StateFlow<PageState>`, BrowserViewModel, UrlInput), `data/` (Room: BenDatabase, history), `search/` (SearchViewModel, GoogleSuggestions), `ui/browser/`, `ui/search/` (one composable per file), `ui/theme/Motion.kt` (shared springs/fades).
+- Placeholders to replace: `TempBottomBar` (→ real bottom bar, Phase 3), `PageProgressBar` (→ gradient loading bar, Phase 3), `EmptyPage` (→ easter egg page, Phase 4), icons in `res/drawable/ic_*.xml` (Material Icons, swap for Material Symbols).
+- Room schema JSON is exported to `app/schemas/`. Commit it. Bump the DB version and add a migration when tables change.
 
 ## Known issues
 - Back with no page history leaves the app (Android default). SPEC §7.6 wants the tab switcher. That comes in Phase 4.
 - Links that open a new window load in the same tab for now (single tab). They get a real new tab in Phase 4.
-- Nothing is saved yet: closing the app forgets the page (session restore is Phase 4).
+- The search card's "new search" mode loads in the current tab until Phase 4 adds tabs.
+- The search → page morph (SPEC §5.6) isn't built yet. It's in Phase 3. For now the card just slides away.
+- Nothing is saved yet: closing the app forgets the page (session restore is Phase 4). History *is* saved.
+- Favicons: GeckoView has no favicon API. Ben fetches `<site>/favicon.ico` through the engine (anonymous). Sites that only declare icons with `<link rel=icon>` get a letter badge. A more accurate fix is a small built-in extension that reads the page's icon links (Phase 6 or 10).
 
 ## Decisions log
 - 2026-11-21: Packaged only `arm64-v8a` to keep the APK size down.
 - 2026-11-21: Kotlin bumped 2.2.10 → 2.4.21 and compileSdk to 37.2, both required by GeckoView 160.
 - 2026-11-21: Phase 1: dynamic colour only (no fallback palette), since minSdk 31 always has it. Window background uses `system_neutral1_10/900` so launch doesn't flash white.
 - 2026-11-21: Phase 1: no extra dependencies. The ViewModel comes from `by viewModels()` in the activity. Icons are local vector drawables, because the Compose icon libraries are no longer bundled with Material 3.
+- 2026-11-21: Phase 2: Room 2.8.5 + KSP 2.3.14. History is one row per URL (primary key), with `lastVisited` updated on each visit.
+- 2026-11-21: Phase 2: suggestions use Google's endpoint with `client=firefox` through plain `HttpURLConnection` (no cookies). There's a 150ms pause before fetching, and local history matches show at once.
+- 2026-11-21: Phase 2: search-suggestion rows use a magnifier icon, not Google's "G" (SPEC §5.4 asks for the G). Easy to swap.
+- 2026-11-21: Phase 2: [CONFIRM] the search pill's second icon (Arc's "eyes") is left out. "Auto-Open Keyboard" is hard-wired ON until Phase 9.
+- 2026-11-21: Phase 2: the temporary bar has a + button (new search) and its address pill opens edit mode, standing in for the real + (Phase 3) and page-menu pill (Phase 5).

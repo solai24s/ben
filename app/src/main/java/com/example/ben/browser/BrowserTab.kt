@@ -52,7 +52,8 @@ class BrowserTab(runtime: GeckoRuntime) {
 
         session.progressDelegate = object : ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
-                _state.update { it.copy(isLoading = true, progress = 0) }
+                // Clear the old title so it isn't saved against the new page's address.
+                _state.update { it.copy(isLoading = true, progress = 0, title = "") }
             }
 
             override fun onProgressChange(session: GeckoSession, progress: Int) {

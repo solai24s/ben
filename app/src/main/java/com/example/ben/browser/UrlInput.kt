@@ -1,5 +1,6 @@
 package com.example.ben.browser
 
+import android.net.Uri
 import java.net.URLEncoder
 
 /**
@@ -26,4 +27,8 @@ object UrlInput {
         if (looksLikeUrl) return "https://$text"
         return SEARCH_TEMPLATE.format(URLEncoder.encode(text, "UTF-8"))
     }
+
+    /** The short form shown in address pills: "en.wikipedia.org" (no scheme, no "www."). */
+    fun shortAddress(url: String): String =
+        Uri.parse(url).host?.removePrefix("www.")?.takeIf { it.isNotEmpty() } ?: url
 }

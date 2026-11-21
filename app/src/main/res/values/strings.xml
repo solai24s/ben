@@ -1,9 +1,16 @@
 <resources>
     <string name="app_name">Ben</string>
-    <string name="address_hint">Search or type a URL</string>
     <string name="back">Back</string>
     <string name="forward">Forward</string>
     <string name="reload">Reload</string>
     <string name="stop">Stop loading</string>
-    <string name="empty_page_hint">Type a URL or a search below</string>
+    <string name="empty_page_hint">Tap + to search</string>
+    <string name="search_hint">Search…</string>
+    <string name="new_search">New search</string>
+    <string name="voice_search">Voice search</string>
+    <string name="clear">Clear</string>
+    <string name="history">History</string>
+    <string name="history_empty">Pages you visit will show up here</string>
+    <string name="search_suggestion">%1$s - Google Search</string>
+    <string name="dismiss_search">Close search</string>
 </resources>
