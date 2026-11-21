@@ -194,3 +194,8 @@ Not tried on the phone yet: everything below needs your eyes.
 - [ ] Pinned tiles are square and smaller (about Arc's size), with even gaps between them.
 - [ ] History rows are a little further apart (56dp, like Arc). Pressing a row highlights a rounded area slightly wider than the row's content.
 - [ ] Long-press a pin: the circled ✕ still fits in the smaller tile.
+
+## Search card keyboard (v1.31)
+- [ ] Open + (keyboard up) and drag the list: the keyboard goes away as soon as you scroll. What you typed stays in the pill.
+- [ ] Tap anywhere on the pill (on the text or the empty part): the keyboard comes back and you can keep typing.
+- [ ] Pulling the card down by its pill still works.

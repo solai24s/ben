@@ -23,7 +23,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -72,6 +76,16 @@ fun SearchCard(
     }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    // Scrolling the list with a finger puts the keyboard away. The pill keeps focus (and the
+    // cursor), so tapping it brings the keyboard straight back.
+    val hideKeyboardOnScroll = remember(keyboard) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y != 0f) keyboard?.hide()
+                return Offset.Zero
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         onQueryChange(text.text)
@@ -107,6 +121,7 @@ fun SearchCard(
                 topPadding = SearchPillHeight / 2,
                 modifier = Modifier
                     .fillMaxSize()
+                    .nestedScroll(hideKeyboardOnScroll)
                     // Clipped at the pill's centreline: the list's top edge.
                     .padding(top = PillTop + SearchPillHeight / 2)
                     // Ends above the keyboard (or the navigation bar when it's closed).
