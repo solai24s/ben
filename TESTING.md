@@ -219,3 +219,6 @@ Not tried on the phone yet: everything below needs your eyes.
 - [ ] No page (new tab / easter egg page): the strip is Ben's own background.
 - [ ] Open the tab switcher: the strip turns green with the background as the card shrinks. Check this doesn't look jarring.
 - [ ] Swipe down from the top edge: the status bar still shows briefly over the strip and hides again.
+
+## Easter egg mark centred (v1.36)
+- [ ] Close every tab: the B mark sits in the exact middle of the screen (it used to be 48dp lower). It still slides up and wobbles when tapped.

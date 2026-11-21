@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -17,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import com.example.ben.ui.common.BenGradient
 import com.example.ben.ui.common.BenMark
 import com.example.ben.ui.common.rememberHaptics
@@ -25,7 +23,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The easter egg page (SPEC §4.2), shown when there are no tabs: the gradient with Ben's
- * mark slightly below the middle. The mark slides in from the bottom, and wobbles with a
+ * mark in the middle of the screen. The mark slides in from the bottom, and wobbles with a
  * light haptic when tapped.
  */
 @Composable
@@ -46,7 +44,6 @@ fun EasterEggPage(modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .align(Alignment.Center)
-                .offset(y = 48.dp)
                 .graphicsLayer {
                     translationY = slideIn.value
                     rotationZ = wobble.value
