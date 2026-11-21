@@ -51,7 +51,7 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Updating GeckoView: change `geckoview` in `libs.versions.toml`. The newest stable version is listed at `https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml`.
 
 ## Current status
-- **Phase 8 built** (Site Settings + blocking). Version **1.10**. Ad blocking + per-site switch verified on the phone. The Force Dark fix (re-check after load) is installed but NOT yet verified on the phone. Phases 9-10 are on hold (owner's call).
+- **Phase 8 built** (Site Settings + blocking). Version **1.10**. Ad blocking, the per-site switches and Force Dark (white site darkened, dark site left alone, switch off restores colours) are all verified on the phone. Phases 9-10 are on hold (owner's call).
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
 - Code layout:
   - `engine/`: GeckoEngine (the one runtime), BenHelper (built-in web extension in `assets/extensions/ben-helper`: per-site CSS zoom over native messaging), Favicons, TabThumbnails (WebP files in `filesDir/thumbnails`), GeckoResults (`await`).
