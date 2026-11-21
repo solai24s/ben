@@ -2,7 +2,7 @@
 
 Ben is a personal Android browser that copies Arc Search's mobile UX, built on GeckoView. One user, no sign-in, no sync, no AI.
 
-**`SPEC.md` is the source of truth for behaviour.** Read the relevant section before building anything. **Never read `SPEC.md` whole** (it's ~13k tokens): search it, or read only the lines/section you need. **`SPEC_PART2.md`** covers Phase 9 to the end (settings, archive, languages, clear data, polish) and **overrides SPEC.md §10 (Archive), §11 (App Settings) and the Phase 9/10 entries in §14**; everything else in SPEC.md still applies. Search it the same way. This file is only a summary plus a log of decisions.
+**`SPEC.md` is the source of truth for behaviour.** Read the relevant section before building anything. **Never read `SPEC.md` whole** (it's ~13k tokens): search it, or read only the lines/section you need. **`SPEC_PART2.md`** covers Phase 9 to the end (settings, archive, languages, clear data, polish) and **overrides SPEC.md §10 (Archive), §11 (App Settings) and the Phase 9/10 entries in §14**; everything else in SPEC.md still applies. Search it the same way. **`fix_spec.md`** (Chapter 2) lists the fixes after Phases 0-9 and overrides both specs where they differ. This file is only a summary plus a log of decisions.
 
 ## How to work with the owner
 - The owner is a beginner with Git, Gradle and Android tooling. Explain what you're doing in plain language, briefly.
@@ -51,7 +51,8 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Updating GeckoView: change `geckoview` in `libs.versions.toml`. The newest stable version is listed at `https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml`.
 
 ## Current status
-- **Phase 9 built** (settings, archive, languages, search engines, clear data, default browser, downloads). Version **1.26**. Phase 10 waits for the owner's go.
+- **Phase 9 built** (settings, archive, languages, search engines, clear data, default browser, downloads).
+- **Chapter 2 fixes built** (`fix_spec.md`, feedback after Phases 0-9). Version **1.27**, not yet checked on the phone. Phase 10 (SPEC_PART2 §10) comes after and waits for the owner's go.
 - **Change App Icon is implemented but hidden.** To enable, add a row in App Settings → Defaults that opens an icon picker (`settings/AppIconManager`, aliases in AndroidManifest.xml).
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
 - Code layout:
@@ -61,9 +62,10 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
   - `settings/`: SettingsViewModel, AppIconManager (hidden). `ui/settings/`: SettingsHost (screen stack + transitions, snackbar), SettingsScaffold (LargeTopAppBar), SettingsRows, ConfirmDialog, DangerPill, one file per screen.
   - `search/`, `ui/search/`: the search card (SearchCardList is one LazyVerticalGrid holding the Pinned tiles, History and suggestions; PinTile).
   - `ui/switcher/`: TabSwitcher, TabCard, ClearAllButton.
-  - `ui/menu/`: PageMenu (card, swipe-down close), NavPill, ActionTiles, MenuRows, FindPill.
+  - `ui/menu/`: PageMenu (card that transforms to Site Settings / search, pull down by its pill), NavPill, ActionTiles, MenuRows, FindPill.
   - `ui/browser/`: BrowserScreen, BottomBar, TabStack, GeckoPage, LoadingBar, EasterEggPage.
-  - `ui/common/`: Scrim, BenGradient, BenMark, Haptics.
+  - `ui/common/`: Scrim, BenGradient, BenMark, Haptics, CardDrag (pull a card down by its pill; the 2/3 resting height).
+  - `ui/theme/`: BenMotion (Motion.kt), BenShapes (Shapes.kt: every corner radius, one ROUNDNESS knob).
 - Placeholders to replace: `BenMark` (placeholder "B", final art Phase 10), the launcher icon (Android placeholder), icons in `res/drawable/ic_*.xml` (Material Icons, swap for Material Symbols).
 - uBlock's bridge (`tools/ublock/ben-bridge.js`): whenever it changes, bump `BRIDGE_REVISION` in `tools/update-ublock.sh` and the version in `assets/extensions/ublock/manifest.json` (now 1.76.6.4), or phones keep the old copy. The bridge reports each sync to logcat (tag `UBlock`). Debug builds also send the engine console to logcat.
 - Room schema JSON is exported to `app/schemas/`. Commit it. Bump the DB version and add an AutoMigration when tables change.
@@ -125,3 +127,10 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-21: Phase 9: downloads (not in SPEC_PART2 but needed for the Downloads row) are saved from the engine's own response into MediaStore Downloads, so signed-in downloads work. A tab opened only for a download or an app link closes itself.
 - 2026-11-21: Phase 9: Set Ben as Default Browser uses RoleManager; if Android answers instantly (dialog suppressed after earlier declines) it opens the default-apps settings page instead.
 - 2026-11-21: Phase 9: Change App Icon: launcher entry is now the `.IconDefault` activity-alias; MainActivity keeps the web-link filters and is `singleTask`.
+- 2026-11-21: Chapter 2: status bar hidden with sticky immersive (`BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`), re-hidden whenever Ben regains focus.
+- 2026-11-21: Chapter 2: the search card is fixed at 2/3 of the screen (no imePadding); its list ends above the keyboard via insets padding, starts at the pill's centreline (that's the clip line) and has no overscroll.
+- 2026-11-21: Chapter 2: page menu → Site Settings / search is one card: `updateTransition` + AnimatedContent SizeTransform grows it to the same 2/3 height; for search, when the transition settles the search card appears in place (no slide, instant scrims) and the menu leaves with no exit.
+- 2026-11-21: Chapter 2: pull-down closes on distance only (100dp), as the spec says (no flick-to-close). In Site Settings the handle is its title (there's no pill there).
+- 2026-11-21: Chapter 2: HorizontalPager clips its items ~15dp above itself (clipScrollableContainer), which cut off swiped cards. The swiped card is now hidden in the pager and drawn as an overlay above it. Fly-off keeps the release speed and accelerates (v*t + a*t^2/2), min 1200dp/s, 6000dp/s^2; release slower than 120dp/s upward springs back. Tab removed only once off screen.
+- 2026-11-21: Chapter 2: favicons lose their grey backing only in the search card (History, suggestions, pins); the switcher and Archive keep theirs (not listed in the fix spec).
+- 2026-11-21: Chapter 2: the pin-removal fade-up after tapping ✕ is kept (SPEC §6); only the wiggle is gone.

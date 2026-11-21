@@ -72,9 +72,10 @@ fun BottomBar(
             Box(
                 modifier = Modifier
                     .navigationBarsPadding()
+                    .padding(bottom = BarRaise)
                     .fillMaxWidth()
-                    .height(64.dp)
-                    .padding(horizontal = 12.dp),
+                    .height(BarHeight)
+                    .padding(horizontal = SideInset),
             ) {
                 BarButton(
                     onClick = onOpenSwitcher,
@@ -96,7 +97,13 @@ fun BottomBar(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .then(slideDown),
-                ) { Icon(painterResource(R.drawable.ic_expand_less), stringResource(R.string.page_menu)) }
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_expand_less),
+                        contentDescription = stringResource(R.string.page_menu),
+                        modifier = Modifier.size(SideIconSize),
+                    )
+                }
 
                 BarButton(
                     onClick = onOpenSettings,
@@ -105,26 +112,36 @@ fun BottomBar(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .graphicsLayer { alpha = switcherProgress() },
-                ) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.app_settings)) }
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_settings),
+                        contentDescription = stringResource(R.string.app_settings),
+                        modifier = Modifier.size(SideIconSize),
+                    )
+                }
 
                 Box(
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .width(112.dp)
-                        .height(44.dp)
+                        .width(PillWidth)
+                        .height(PillHeight)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         .clickable(onClick = onNewSearch),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(painterResource(R.drawable.ic_add), stringResource(R.string.new_search))
+                    Icon(
+                        painter = painterResource(R.drawable.ic_add),
+                        contentDescription = stringResource(R.string.new_search),
+                        modifier = Modifier.size(PlusIconSize),
+                    )
                 }
             }
         }
     }
 }
 
-/** A round 48dp touch target that can be switched off without changing how it looks. */
+/** A round touch target that can be switched off without changing how it looks. */
 @Composable
 private fun BarButton(
     onClick: () -> Unit,
@@ -135,10 +152,25 @@ private fun BarButton(
 ) {
     Box(
         modifier = modifier
-            .size(48.dp)
+            .size(SideButtonSize)
             .clip(CircleShape)
             // When off, no touch handling at all: a hidden button must not block the one beneath it.
             .then(if (clickable) Modifier.clickable(onClickLabel = label, onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
+
+// Sizes (fix spec §1). The grey bar and the + pill are sized independently.
+/** Height of the grey bar's content row (above the navigation bar and [BarRaise]). */
+val BarHeight = 72.dp
+
+/** Extra space under the bar's content, lifting it up from the bottom edge. */
+val BarRaise = 6.dp
+private val PillWidth = 96.dp
+private val PillHeight = 52.dp
+private val PlusIconSize = 30.dp
+private val SideButtonSize = 56.dp
+private val SideIconSize = 30.dp
+
+/** Distance from the screen edges to the side buttons (larger = closer to the centre). */
+private val SideInset = 36.dp

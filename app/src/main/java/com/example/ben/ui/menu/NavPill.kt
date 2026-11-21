@@ -32,11 +32,12 @@ import com.example.ben.R
 import com.example.ben.browser.PageState
 import com.example.ben.browser.UrlInput
 import com.example.ben.ui.common.rememberHaptics
+import com.example.ben.ui.search.SearchPillHeight
 import kotlinx.coroutines.launch
 
 /**
  * The page menu's navigation pill (SPEC §8.2): ‹ back, › forward, the address (tap to edit),
- * copy link and reload, each with its own little animation (SPEC §12).
+ * copy link (a chain-link icon) and reload, each with its own little animation (SPEC §12).
  */
 @Composable
 fun NavPill(
@@ -64,7 +65,7 @@ fun NavPill(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .height(SearchPillHeight)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(horizontal = 4.dp),
@@ -130,7 +131,7 @@ fun NavPill(
             enabled = !page.isBlank,
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_copy),
+                painter = painterResource(R.drawable.ic_link),
                 contentDescription = stringResource(R.string.copy_link),
                 modifier = Modifier.graphicsLayer {
                     scaleX = copyScale.value

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -28,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ben.R
+import com.example.ben.ui.theme.BenShapes
 
 /** A settings section: a small muted header over a rounded card of rows (SPEC_PART2 §1.1). */
 @Composable
@@ -57,7 +57,7 @@ fun SettingsGroup(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(BenShapes.groupShape)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .padding(vertical = 4.dp),
             content = content,

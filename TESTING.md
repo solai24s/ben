@@ -161,3 +161,23 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] Nothing visible changes: Ben's icon and name in the app drawer are the same. (Checked: the launcher opens Ben via the new entry.)
 - [ ] If Ben's home-screen shortcut disappeared after this update, add it again from the app drawer (one-time).
 - [ ] Links from other apps still open in the same Ben (no second copy in Recents).
+
+## Chapter 2 fixes (fix_spec.md) (v1.27)
+Not tried on the phone yet: everything below needs your eyes.
+- [ ] §11 Status bar: hidden everywhere in Ben. Swipe down from the very top edge: it shows briefly, then hides again by itself. The gesture/navigation bar at the bottom is unchanged. Pages use the space at the top.
+- [ ] §1 Bottom bar: grey bar a little taller and its contents sit higher; the + pill is taller and narrower with a bigger +; the tab stack and ^ are bigger and closer to the centre. Same in the switcher (gear instead of ^).
+- [ ] §9 Roundness: search card, page menu, pinned tiles, menu groups, settings groups, switcher cards and favicons are all clearly rounder.
+- [ ] §10 The search card's pill and the page menu's pill are slightly taller.
+- [ ] §2 Search card (+): its top edge sits at 1/3 of the screen. Opening the keyboard, typing, and results appearing/disappearing never move it. The keyboard covers its lower part and the list ends just above the keyboard.
+- [ ] §2 Scroll the list: only the list moves; the pill and the card stay put. Items slide under the pill and are cut off at the pill's middle line. Nothing ever shows in the gap above the pill. No stretch/bounce at the ends of the list.
+- [ ] §2 Searching or opening a pin/history item: the card still grows to full screen, then the page appears.
+- [ ] §6 Pull the search card down by its pill: it follows your finger. Let go far enough down and it closes; let go early and it springs back. Dragging anywhere else just scrolls the list.
+- [ ] §3 Long-press a pinned tile: it goes plain (no icon, no title) with a circled ✕ in the middle; no wiggle. Tap ✕: the tile is removed. Tap another tile: the ✕ goes away.
+- [ ] §4 History rows and pinned tiles show the favicons without the grey square behind them, with rounded corners. Sites with no favicon still show a letter on a small badge.
+- [ ] §5 Page menu (^): the copy-link button is a chain-link icon. Pin / Find / Share are one rounded bar with thin gaps between them; Find has a page-with-magnifier icon.
+- [ ] §5 Tap Pin (when not pinned): the address pill at the top bounces (with a tick), not the Pin button.
+- [ ] §5 Tap Site Settings: the same card rises to the 2/3 height while its contents cross-fade (no card dropping out and another coming in). Back returns to the menu (the card shrinks back), not to the page.
+- [ ] §5 Tap the address in the page menu: the same card rises to the 2/3 height and becomes the search card with the address selected and the keyboard up. No slide out/in.
+- [ ] §6 Pull the page menu down by its address pill: follows the finger, closes past a threshold, springs back otherwise. Dragging elsewhere on the menu does nothing to the card. In Site Settings, pull it down by its title.
+- [ ] §7 Open the tab switcher and tap back into a tab: the page shrinks into its card and grows back. No faded copy of the page lingers behind the card; the green background stays clean the whole time.
+- [ ] §8 Flick a card up: it keeps going at your finger's speed and leaves through the top edge of the screen (no freeze, no sudden vanish). A harder flick leaves faster. Drag it up and stop before letting go: it springs back, however far you dragged. The neighbour slides into the gap quickly.

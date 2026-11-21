@@ -3,6 +3,7 @@ package com.example.ben.ui.switcher
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.pager.HorizontalPager
@@ -39,23 +41,33 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.example.ben.browser.BrowserTab
 import com.example.ben.engine.TabThumbnails
 import com.example.ben.ui.common.BenGradient
 import com.example.ben.ui.common.rememberHaptics
+import com.example.ben.ui.theme.BenShapes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * The tab switcher (macro tab, SPEC §9): a snapping carousel of tab cards on the gradient.
  *
- * - Entering: the current page (its fresh snapshot) zooms out from full screen into its card.
+ * - Entering: the current page (its fresh snapshot) zooms out from full screen into its card,
+ *   over a fully opaque gradient, so there's only ever one copy of the page (fix spec §7).
  * - Tap a card (or Back): it zooms back up to full screen and becomes the current tab.
- * - Swipe the centre card up to close it; the right neighbour (else the left) slides in.
+ * - Swipe the centre card up to close it (fix spec §8). Only the release speed counts: let go
+ *   while moving up and it carries on at that speed, speeding up, off the top of the screen;
+ *   let go without upward movement and it springs back. The dragged card is drawn above the
+ *   carousel so it's never cut off. Once it's gone, the right neighbour (else the left)
+ *   slides into its place.
  * - "Clear All Tabs" appears after the first close; it sends every card flying up.
  *
  * @param progress shared with the bottom bar: 0 = page full screen, 1 = carousel.
@@ -96,6 +108,9 @@ fun TabSwitcher(
     val fade = remember { Animatable(1f) }
     val shift = remember { Animatable(0f) }
     var shiftFrom by remember { mutableIntStateOf(Int.MAX_VALUE) }
+    val swipe = remember { Animatable(0f) } // the dragged card's vertical offset (0 or less)
+    var swipingId by remember { mutableStateOf<String?>(null) }
+    var flying by remember { mutableStateOf(false) }
 
     // Enter: once the current tab's snapshot is loaded and its card is placed, zoom out.
     LaunchedEffect(Unit) {
@@ -127,11 +142,8 @@ fun TabSwitcher(
             .fillMaxSize()
             .graphicsLayer { alpha = if (ready) fade.value else 0f },
     ) {
-        BenGradient(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = progress.value },
-        )
+        // Fully opaque from the first frame: the zooming card is the only picture of the page.
+        BenGradient(Modifier.fillMaxSize())
 
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -143,11 +155,11 @@ fun TabSwitcher(
         val stridePx = with(density) { (cardWidth + PageSpacing).toPx() }
         val sidePadding = (maxWidth - cardWidth) / 2 // neighbours peek in on both sides
 
-        fun swipedAway(index: Int) {
-            val tab = shown.getOrNull(index) ?: return
-            clearAllShown = true
-            scope.launch {
-                delay(CLOSE_DELAY_MS) // let it fly most of the way first
+        // The swiped card is off screen: remove its tab and let the neighbour slide into the gap.
+        suspend fun closeSwiped(id: String) {
+            val index = shown.indexOfFirst { it.id == id }
+            if (index >= 0) {
+                clearAllShown = true
                 val count = shown.size
                 if (count > 1) {
                     if (index < count - 1) {
@@ -161,9 +173,40 @@ fun TabSwitcher(
                         pager.scrollToPage(index - 1)
                     }
                 }
-                shown = shown - tab
-                onCloseTab(tab.id)
-                shift.animateTo(0f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow))
+                shown = shown - shown[index]
+            }
+            swipingId = null
+            flying = false
+            swipe.snapTo(0f)
+            if (index >= 0) {
+                onCloseTab(id)
+                shift.animateTo(0f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium))
+            }
+        }
+
+        suspend fun releaseSwipe(id: String, velocity: Float) {
+            if (velocity < -with(density) { FlickMinSpeed.toPx() }) {
+                flying = true
+                haptics.light()
+                // Off the top edge: the card's bottom clears the top of the screen.
+                val bottom = focusBounds?.bottom ?: constraints.maxHeight.toFloat()
+                val target = -(bottom + with(density) { 16.dp.toPx() })
+                val distance = swipe.value - target
+                if (distance > 0f) {
+                    val speed = max(-velocity, with(density) { MinFlySpeed.toPx() })
+                    val accel = with(density) { FlyAcceleration.toPx() }
+                    // Keeps the release speed, then speeds up: distance = v*t + a*t*t/2.
+                    val seconds = (-speed + sqrt(speed * speed + 2f * accel * distance)) / accel
+                    val easing = Easing { f ->
+                        val t = f * seconds
+                        (speed * t + 0.5f * accel * t * t) / distance
+                    }
+                    swipe.animateTo(target, tween((seconds * 1000).roundToInt().coerceAtLeast(1), easing = easing))
+                }
+                closeSwiped(id)
+            } else {
+                swipe.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium), velocity)
+                swipingId = null
             }
         }
 
@@ -190,11 +233,12 @@ fun TabSwitcher(
                 contentPadding = PaddingValues(horizontal = sidePadding),
                 pageSpacing = PageSpacing,
                 beyondViewportPageCount = 1,
-                userScrollEnabled = ready && !exiting && !clearing,
+                userScrollEnabled = ready && !exiting && !clearing && !flying,
                 key = { shown[it].id },
                 verticalAlignment = Alignment.Top,
             ) { index ->
                 val isFocus = index == pager.currentPage
+                val id = shown[index].id
                 TabCard(
                     tab = shown[index],
                     thumbnails = thumbnails,
@@ -213,19 +257,28 @@ fun TabSwitcher(
                             translationX = lerp(page.center.x - card.center.x, 0f, p)
                             translationY = lerp(page.center.y - card.center.y, 0f, p)
                         }
-                        shape = RoundedCornerShape(CardCorner * (if (isFocus) p else 1f))
+                        shape = RoundedCornerShape(BenShapes.tabCard * (if (isFocus) p else 1f))
                         clip = true
                     },
                     onCardPositioned = { if (isFocus) focusBounds = it },
                     flyAway = clearing,
                     flyDelayMs = minOf(abs(index - pager.currentPage), 2) * STAGGER_MS,
-                    interactive = ready && !exiting && !clearing,
-                    swipeEnabled = isFocus,
+                    interactive = ready && !exiting && !clearing && !flying,
+                    swipeEnabled = isFocus && (swipingId == null || swipingId == id),
                     onTap = { open(index) },
-                    onSwipedAway = { swipedAway(index) },
+                    onSwipeStart = {
+                        swipingId = id
+                        scope.launch { swipe.snapTo(0f) }
+                    },
+                    onSwipe = { delta -> scope.launch { swipe.snapTo((swipe.value + delta).coerceAtMost(0f)) } },
+                    onSwipeEnd = { velocity -> releaseSwipe(id, velocity) },
                     modifier = Modifier.graphicsLayer {
                         translationX = if (index >= shiftFrom) shift.value else 0f
-                        if (!isFocus) alpha = progress.value // neighbours fade in around the zoom
+                        alpha = when {
+                            id == swipingId -> 0f // drawn above the carousel instead
+                            !isFocus -> progress.value // neighbours fade in around the zoom
+                            else -> 1f
+                        }
                     },
                 )
             }
@@ -242,13 +295,53 @@ fun TabSwitcher(
             }
             Spacer(Modifier.weight(1f))
         }
+
+        // The card being swiped, above everything, so it can travel off the top of the screen.
+        val swipingTab = shown.firstOrNull { it.id == swipingId }
+        val restingRect = focusBounds
+        if (swipingTab != null && restingRect != null) {
+            val titlePx = with(density) { TitleArea.toPx() }
+            TabCard(
+                tab = swipingTab,
+                thumbnails = thumbnails,
+                width = cardWidth,
+                height = cardHeight,
+                preloaded = if (swipingTab.id == activeTabId) activeThumbnail else null,
+                chromeAlpha = { 1f },
+                cardLayer = {
+                    shape = RoundedCornerShape(BenShapes.tabCard)
+                    clip = true
+                },
+                onCardPositioned = {},
+                flyAway = false,
+                flyDelayMs = 0,
+                interactive = false,
+                swipeEnabled = false,
+                onTap = {},
+                onSwipeStart = {},
+                onSwipe = {},
+                onSwipeEnd = {},
+                swipeOffset = { swipe.value },
+                modifier = Modifier.offset {
+                    IntOffset(restingRect.left.roundToInt(), (restingRect.top - titlePx).roundToInt())
+                },
+            )
+        }
     }
 }
 
 private val PageSpacing = 16.dp
-private val CardCorner = 32.dp
 private val MinCardWidth = 96.dp
 private val TitleArea = 38.dp
 private val ClearAllArea = 64.dp
 private const val STAGGER_MS = 60L
-private const val CLOSE_DELAY_MS = 180L
+
+// Swipe up to close (fix spec §8).
+/** Slowest release that still counts as "moving up" (per second); slower springs back. */
+private val FlickMinSpeed = 120.dp
+
+/** A gentle flick still leaves at least this fast (per second). */
+private val MinFlySpeed = 1_200.dp
+
+/** How quickly the card speeds up after release (per second squared). */
+private val FlyAcceleration = 6_000.dp

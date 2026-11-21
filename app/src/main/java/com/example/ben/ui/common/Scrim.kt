@@ -1,6 +1,8 @@
 package com.example.ben.ui.common
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -17,13 +19,16 @@ import com.example.ben.ui.theme.BenMotion
 /**
  * The dimmed layer behind a card (search card, page menu): what's behind stays visible,
  * slightly darkened. Tapping it calls [onClick] (usually "close the card").
+ *
+ * [instant] skips the fade, for handing over from one card's scrim to another's without
+ * the dimming flickering.
  */
 @Composable
-fun Scrim(visible: Boolean, onClick: () -> Unit, clickLabel: String?) {
+fun Scrim(visible: Boolean, onClick: () -> Unit, clickLabel: String?, instant: Boolean = false) {
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(BenMotion.fadeIn()),
-        exit = fadeOut(BenMotion.fadeOut()),
+        enter = if (instant) EnterTransition.None else fadeIn(BenMotion.fadeIn()),
+        exit = if (instant) ExitTransition.None else fadeOut(BenMotion.fadeOut()),
     ) {
         Box(
             modifier = Modifier

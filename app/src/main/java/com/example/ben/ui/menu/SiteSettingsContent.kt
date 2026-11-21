@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -23,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ben.R
+import com.example.ben.ui.theme.BenShapes
 import com.example.ben.browser.SiteSettings
 import com.example.ben.data.SiteSwitch
 
@@ -36,29 +36,33 @@ fun SiteSettingsContent(
     onSwitch: (SiteSwitch, Boolean) -> Unit,
     onGoToAppSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    headerModifier: Modifier = Modifier,
 ) {
     val enabled = settings.host != null
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = stringResource(R.string.site_settings),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Light,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 8.dp),
-        )
-        Text(
-            text = stringResource(R.string.site_settings_for, settings.host ?: "—"),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 8.dp),
-        )
+        // The header is the handle for pulling the card down (fix spec §6).
+        Column(modifier = headerModifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = stringResource(R.string.site_settings),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Light,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+            Text(
+                text = stringResource(R.string.site_settings_for, settings.host ?: "—"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+        }
         Column(
             modifier = Modifier
                 .padding(top = 12.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(BenShapes.groupShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .padding(vertical = 4.dp),
         ) {

@@ -1,0 +1,28 @@
+<!-- Chain-link icon (fix spec §5): two thick C-shaped links joined by a bar, rounded ends. Drawn for Ben. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?android:attr/colorControlNormal">
+    <!-- Left link, opening to the right. -->
+    <path
+        android:pathData="M10,7.5H7A4.5,4.5 0,0 0,7 16.5H10"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Right link, opening to the left. -->
+    <path
+        android:pathData="M14,7.5H17A4.5,4.5 0,0 1,17 16.5H14"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- The bar joining them. -->
+    <path
+        android:pathData="M8.5,12H15.5"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round" />
+</vector>

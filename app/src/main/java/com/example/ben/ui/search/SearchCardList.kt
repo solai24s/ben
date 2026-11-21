@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,16 +31,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.ben.R
 import com.example.ben.data.history.HistoryEntry
 import com.example.ben.data.pins.PinEntity
 import com.example.ben.search.Suggestion
+import com.example.ben.ui.theme.BenShapes
 
 /**
  * The scrolling part of the search card: the Pinned grid (3 per row) and the History list,
  * or suggestions while typing. One grid, so removing a pin lets the others reflow on a spring.
+ *
+ * The list scrolls within fixed bounds with no overscroll stretch (fix spec §2, §6), and
+ * [topPadding] lets the first item start below the pill while scrolled items slide under it.
  */
 @Composable
 fun SearchCardList(
@@ -54,6 +58,7 @@ fun SearchCardList(
     onRemovePin: (String) -> Unit,
     onSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
+    topPadding: Dp = 0.dp,
 ) {
     // The pin showing its ✕ badge (after a long-press), if any.
     var removing by remember { mutableStateOf<String?>(null) }
@@ -62,8 +67,9 @@ fun SearchCardList(
     LazyVerticalGrid(
         columns = GridCells.Fixed(Columns),
         modifier = modifier,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topPadding + 8.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
+        overscrollEffect = null,
     ) {
         if (showSuggestions) {
             items(suggestions, key = { it.key() }, span = { GridItemSpan(Columns) }) { suggestion ->
@@ -71,7 +77,7 @@ fun SearchCardList(
                     is Suggestion.Page -> SearchRow(
                         text = suggestion.title,
                         onClick = { onOpenUrl(suggestion.url) },
-                        icon = { SiteIcon(suggestion.url) },
+                        icon = { ListFavicon(suggestion.url) },
                     )
 
                     is Suggestion.Search -> SearchRow(
@@ -125,7 +131,7 @@ fun SearchCardList(
             SearchRow(
                 text = entry.displayTitle,
                 onClick = { onOpenUrl(entry.url) },
-                icon = { SiteIcon(entry.url) },
+                icon = { ListFavicon(entry.url) },
                 modifier = Modifier.animateItem(),
             )
         }
@@ -163,7 +169,7 @@ private fun SearchRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(BenShapes.rowShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -179,6 +185,10 @@ private fun SearchRow(
         )
     }
 }
+
+/** A favicon in a History or suggestion row: no backing, rounded corners (fix spec §4). */
+@Composable
+private fun ListFavicon(url: String) = SiteIcon(url = url, iconSize = 24.dp, backing = false)
 
 /** Icon for search suggestions. SPEC asks for Google's "G"; a search glass for now. */
 @Composable

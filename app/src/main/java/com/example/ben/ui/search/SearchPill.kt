@@ -46,7 +46,7 @@ fun SearchPill(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .height(SearchPillHeight)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(start = 20.dp, end = 4.dp),
@@ -97,3 +97,6 @@ fun SearchPill(
         // SPEC §5.2's second icon (Arc's "eyes") is left out for now. [CONFIRM]
     }
 }
+
+/** Height of the search card's pill and the page menu's pill (fix spec §10). */
+val SearchPillHeight = 58.dp

@@ -51,6 +51,9 @@ class TabThumbnails(context: Context) {
         }
     }
 
+    /** The thumbnail if it's already in memory (no file read), for drawing without a blank frame. */
+    fun cached(tabId: String): Bitmap? = cache.get(tabId)
+
     suspend fun load(tabId: String): Bitmap? {
         cache.get(tabId)?.let { return it }
         val bitmap = withContext(Dispatchers.IO) {

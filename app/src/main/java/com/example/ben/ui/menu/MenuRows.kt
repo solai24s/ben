@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.ben.R
+import com.example.ben.ui.theme.BenShapes
 import com.example.ben.data.SitePrefs
 
 /**
@@ -48,7 +48,7 @@ fun MenuRows(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(BenShapes.groupShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(vertical = 4.dp),
     ) {

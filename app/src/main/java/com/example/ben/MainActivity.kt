@@ -6,6 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.example.ben.browser.BrowserViewModel
 import com.example.ben.search.SearchViewModel
 import com.example.ben.settings.SettingsViewModel
@@ -22,6 +25,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        hideStatusBar()
         setContent {
             BenTheme {
                 BrowserScreen(viewModel, searchViewModel, settingsViewModel)
@@ -42,6 +46,23 @@ class MainActivity : ComponentActivity() {
         if (intent?.action != Intent.ACTION_VIEW) return
         val url = intent.dataString ?: return
         if (url.startsWith("http://") || url.startsWith("https://")) viewModel.openFromOtherApp(url)
+    }
+
+    /**
+     * Sticky immersive for the status bar only (fix spec §11): swiping down from the top edge
+     * shows it briefly, then it hides again. The navigation bar is left alone.
+     */
+    private fun hideStatusBar() {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.statusBars())
+        }
+    }
+
+    // Dialogs, the share sheet or other apps can bring the status bar back: hide it again.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideStatusBar()
     }
 
     // Pause the page (timers, video, rendering) while the app is in the background.

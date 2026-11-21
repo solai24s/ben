@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ben.engine.TabThumbnails
+import com.example.ben.ui.theme.BenShapes
 
 /**
  * The tab-stack button's picture (SPEC §7.3): two overlapping, slightly rotated cards showing
@@ -30,15 +31,15 @@ import com.example.ben.engine.TabThumbnails
  */
 @Composable
 fun TabStack(tabIds: List<String>, thumbnails: TabThumbnails, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.size(48.dp), contentAlignment = Alignment.Center) {
-        StackCard(tabIds.getOrNull(1), thumbnails, rotation = -10f, offsetX = (-3).dp) // behind
-        StackCard(tabIds.getOrNull(0), thumbnails, rotation = 6f, offsetX = 3.dp) // in front
+    Box(modifier = modifier.size(56.dp), contentAlignment = Alignment.Center) {
+        StackCard(tabIds.getOrNull(1), thumbnails, rotation = -10f, offsetX = (-4).dp) // behind
+        StackCard(tabIds.getOrNull(0), thumbnails, rotation = 6f, offsetX = 4.dp) // in front
     }
 }
 
 @Composable
 private fun StackCard(tabId: String?, thumbnails: TabThumbnails, rotation: Float, offsetX: Dp) {
-    val shape = RoundedCornerShape(6.dp)
+    val shape = RoundedCornerShape(BenShapes.stackCard)
     val version = thumbnails.versions.collectAsState().value[tabId]
     val thumbnail by produceState<ImageBitmap?>(null, tabId, version) {
         value = tabId?.let { thumbnails.load(it)?.asImageBitmap() }
@@ -47,7 +48,7 @@ private fun StackCard(tabId: String?, thumbnails: TabThumbnails, rotation: Float
         modifier = Modifier
             .offset(x = offsetX)
             .rotate(rotation)
-            .size(width = 20.dp, height = 28.dp)
+            .size(width = 24.dp, height = 34.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, shape),

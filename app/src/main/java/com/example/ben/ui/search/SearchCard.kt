@@ -1,9 +1,16 @@
 package com.example.ben.ui.search
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,10 +31,16 @@ import androidx.compose.ui.unit.dp
 import com.example.ben.data.history.HistoryEntry
 import com.example.ben.data.pins.PinEntity
 import com.example.ben.search.Suggestion
+import com.example.ben.ui.theme.BenShapes
 
 /**
  * The search card (SPEC §5): rounded bottom card with the search pill and, below it, the
  * Pinned grid and History (or suggestions while typing).
+ *
+ * The pill is pinned to the top of the card; only the list under it scrolls (fix spec §2).
+ * The list's top edge is the pill's horizontal centreline, so items slide under the pill's
+ * lower half and are cut off there, and nothing ever shows in the gap above the pill. The
+ * list ends right above the keyboard when it's open.
  *
  * @param morphProgress 0 → 1 while the card grows into the page after submitting (SPEC §5.6):
  *   the rounded corners straighten and the list fades out. Read only while drawing.
@@ -50,6 +63,7 @@ fun SearchCard(
     contentModifier: Modifier = Modifier,
     morphProgress: () -> Float = { 0f },
     autoOpenKeyboard: Boolean = true,
+    pillModifier: Modifier = Modifier,
 ) {
     // Edit mode starts with the current URL, fully selected, so typing replaces it.
     val initialText = remember { if (mode == SearchMode.EditCurrentPage) currentUrl else "" }
@@ -74,17 +88,31 @@ fun SearchCard(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer {
-                val corner = CornerRadius.toPx() * (1f - morphProgress())
+                val corner = BenShapes.sheet.toPx() * (1f - morphProgress())
                 shape = RoundedCornerShape(topStart = corner, topEnd = corner)
                 clip = true
             },
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Column(
-            modifier = contentModifier
-                .navigationBarsPadding()
-                .padding(top = 16.dp),
-        ) {
+        Box(modifier = contentModifier.fillMaxSize()) {
+            SearchCardList(
+                showSuggestions = showSuggestions,
+                pins = pins,
+                history = history,
+                suggestions = suggestions,
+                onOpenUrl = onOpenUrl,
+                onOpenPin = onOpenPin,
+                onRemovePin = onRemovePin,
+                onSearch = onSubmit,
+                topPadding = SearchPillHeight / 2,
+                modifier = Modifier
+                    .fillMaxSize()
+                    // Clipped at the pill's centreline: the list's top edge.
+                    .padding(top = PillTop + SearchPillHeight / 2)
+                    // Ends above the keyboard (or the navigation bar when it's closed).
+                    .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
+                    .graphicsLayer { alpha = (1f - morphProgress() * 2.5f).coerceIn(0f, 1f) },
+            )
             SearchPill(
                 value = text,
                 onValueChange = {
@@ -97,23 +125,11 @@ fun SearchCard(
                 },
                 onVoice = onVoice,
                 focusRequester = focusRequester,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            SearchCardList(
-                showSuggestions = showSuggestions,
-                pins = pins,
-                history = history,
-                suggestions = suggestions,
-                onOpenUrl = onOpenUrl,
-                onOpenPin = onOpenPin,
-                onRemovePin = onRemovePin,
-                onSearch = onSubmit,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .graphicsLayer { alpha = (1f - morphProgress() * 2.5f).coerceIn(0f, 1f) },
+                modifier = pillModifier.padding(start = 16.dp, end = 16.dp, top = PillTop),
             )
         }
     }
 }
 
-private val CornerRadius = 32.dp
+/** Gap between the card's top edge and the pill. */
+private val PillTop = 16.dp

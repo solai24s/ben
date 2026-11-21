@@ -43,7 +43,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.example.ben.R
 import com.example.ben.browser.BrowserViewModel
@@ -263,7 +262,7 @@ fun BrowserScreen(
                 thumbnails = viewModel.thumbnails,
                 pageBounds = pageBounds,
                 progress = switcherProgress,
-                bottomBarHeight = 64.dp,
+                bottomBarHeight = BarHeight + BarRaise,
                 backEnabled = !searchOpen,
                 onOpenTab = viewModel::openTab,
                 onCloseTab = viewModel::closeTab,
@@ -375,6 +374,9 @@ fun BrowserScreen(
             onVoice = voiceSearch,
             onClosed = { searchOpen = false },
             autoOpenKeyboard = autoOpenKeyboard,
+            // Editing the address comes from the page menu, whose card has already become
+            // this one's shape (fix spec §5): appear in place instead of sliding up.
+            enterInstantly = searchMode == SearchMode.EditCurrentPage,
             // The card now covers the screen: close the switcher behind it, so the new tab's
             // page is what the card fades away to.
             onCovered = {
