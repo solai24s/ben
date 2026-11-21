@@ -2,7 +2,7 @@
 
 Ben is a personal Android browser that copies Arc Search's mobile UX, built on GeckoView. One user, no sign-in, no sync, no AI.
 
-**`SPEC.md` is the source of truth for behaviour.** Read the relevant section before building anything. This file is only a summary plus a log of decisions.
+**`SPEC.md` is the source of truth for behaviour.** Read the relevant section before building anything. **Never read `SPEC.md` whole** (it's ~13k tokens): search it, or read only the lines/section you need. This file is only a summary plus a log of decisions.
 
 ## How to work with the owner
 - The owner is a beginner with Git, Gradle and Android tooling. Explain what you're doing in plain language, briefly.
@@ -15,14 +15,11 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Small readable files, one screen or component per file.
 
 ## Tech stack
-- Kotlin, Jetpack Compose, Material 3, Material You dynamic color, follows the system light/dark setting.
-- minSdk 31, target/compile SDK 37 (compileSdk 37.2, which GeckoView requires).
+- Material You dynamic color, follows the system light/dark setting.
 - GeckoView **stable** channel (`org.mozilla.geckoview:geckoview`) from `https://maven.mozilla.org/maven2/`. **Never use Android WebView.**
-- Gradle Kotlin DSL + version catalog (`gradle/libs.versions.toml`).
 - Single activity. ViewModel + StateFlow. One `TabManager` owns all tabs and GeckoSessions. **Only one GeckoRuntime.**
 - Room for tabs/pins/history/archive. DataStore (Preferences) for app and per-site settings.
 - Thumbnails are compressed files in app storage, not in the DB. Favicons are cached.
-- Package `com.example.ben`.
 
 ## Hard rules
 - No network calls of Ben's own, no analytics, crash reporting or telemetry. No Firebase, Play Services or ad SDKs.
@@ -47,40 +44,13 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Telemetry, analytics, ads.
 
 ## Build notes
-- Build from a terminal: `.\gradlew.bat assembleDebug` → `app\build\outputs\apk\debug\app-debug.apk`.
-- Install on a USB-connected phone: `.\gradlew.bat installDebug`.
 - Only the `arm64-v8a` engine is packaged (all real phones). Add `"x86_64"` to `abiFilters` in `app/build.gradle.kts` to use the PC emulator.
 - The debug APK is ~200 MB because GeckoView's engine (`libxul.so`) is ~150 MB uncompressed. That's normal.
-- GeckoView 160 needed Kotlin 2.4.21 (it's built with it) and compileSdk 37.2.
 - Updating GeckoView: change `geckoview` in `libs.versions.toml`. The newest stable version is listed at `https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml`.
 
 ## Current status
 - **Phase 0 done** (setup + feasibility). Waiting for the owner's "go" for Phase 1.
-- GeckoView version: `160.0.20261116130455`.
-
-## Phase 0 findings (GeckoView 160), SPEC §13
-Checked against the actual library classes, not documentation.
-
-| # | Feature | Verdict | How |
-|---|---|---|---|
-| 1 | Find in page | Native | `session.finder.find(text, flags)`, `FINDER_DISPLAY_HIGHLIGHT_ALL`, `FinderResult` gives current/total |
-| 2 | Tracker blocking | Native; per-site via permissions | Global: `ContentBlocking.Settings` (ETP category, anti-tracking). Per-site: `StorageController.setPermission(perm, VALUE_ALLOW)` on the `PERMISSION_TRACKING` entry from `onLocationChange` (the old `ContentBlockingController` exception API is gone) |
-| 3 | Cookie banner blocking | **Not native** (removed from Gecko, no API or prefs left) | Workaround: cosmetic cookie-notice filter lists via the ad-block extension (uBlock Origin ships "EasyList Cookie") |
-| 4 | Ad blocking | Workaround | Bundle uBlock Origin via `WebExtensionController.ensureBuiltIn`. A per-site off switch needs messaging (`WebExtension.setMessageDelegate`) and probably a small patch to uBO, or Ben's own declarativeNetRequest extension. Decide in Phase 8 |
-| 5 | Force dark | Partial native | `preferredColorScheme` (runtime-wide) only darkens sites that support dark mode. True forced dark on any site needs a built-in CSS/Dark-Reader-style extension (per-site, controlled by messaging) |
-| 6 | Translate → English | Native, on-device | `TranslationsController.SessionTranslation.translate(from, "en", opts)` / `restoreOriginalPage()`. Language models download from Mozilla the first time (one-time network fetch). Check `isTranslationsEngineSupported()` at runtime |
-| 7 | Desktop site | Native | `USER_AGENT_MODE_DESKTOP` + `VIEWPORT_MODE_DESKTOP`, then reload |
-| 8 | Zoom (per site, 10% steps) | **Not native** | No page-zoom API. `fontSizeFactor` is text-only and app-wide. Workaround: built-in extension sets CSS `zoom` per site |
-| 9 | Hide on scroll | Native | `ScrollDelegate.onScrollChanged` + `GeckoView.setDynamicToolbarMaxHeight` / `setVerticalClipping` |
-| 10 | Thumbnails | Native | `GeckoView.capturePixels()` or `GeckoDisplay.screenshot()...capture()` |
-| 11 | Downloads | Native hook, app saves | `ContentDelegate.onExternalResponse` gives a `WebResponse` with a `body` stream. Ben writes it to Downloads via MediaStore + notification |
-| 12 | Default browser | Android-side | http/https VIEW intent filters + `RoleManager.ROLE_BROWSER` |
-| 13 | Voice search | Device-dependent | `RecognizerIntent`. Needs a `<queries>` entry for Android 11+. Check on the owner's phone |
-| 14 | Session restore | Native | `ProgressDelegate.onSessionStateChange` → `SessionState.toString()` stored in Room → `SessionState.fromString` + `session.restoreState()` |
-
-Also native: `onNewSession` (new-window links), `onCanGoBack/Forward`, `onProgressChange`, `StorageController.clearData` (Clear Browsing Data), `GeckoRuntimeSettings.locales` (Languages).
-
-**Plan:** one built-in "Ben helper" web extension (Phase 8) to handle per-site Zoom and Force Dark, plus uBlock Origin for ads and cookie banners.
+- GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
 
 ## Known issues
 - No phone was connected during Phase 0, so the app hasn't been installed yet. The current app is still the template "Hello Android" screen.
