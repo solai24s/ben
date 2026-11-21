@@ -6,10 +6,12 @@ import android.content.Intent
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +24,11 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -37,7 +43,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
@@ -67,7 +75,8 @@ import kotlin.math.roundToInt
 
 /**
  * The browser screen. Layers, bottom to top:
- * 1. the current tab's page (fills everything below the status bar),
+ * 1. the current tab's page, below a strip (where the hidden status bar would be) painted
+ *    in the colour of the page's top edge,
  * 2. the easter egg page (no tabs) or the tab switcher,
  * 3. the bottom bar with the loading bar on its top edge (slides away on scroll),
  * 4. the page menu and the search card,
@@ -231,10 +240,29 @@ fun BrowserScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
+        // The strip where the (hidden) status bar would be: the page starts below it, so nothing
+        // sits under the camera, and it takes the colour of the page's top edge so it looks like
+        // part of the page. No page or no colour: Ben's own background.
+        val topStrip = WindowInsets.statusBarsIgnoringVisibility
+            .union(WindowInsets.displayCutout)
+            .only(WindowInsetsSides.Top)
+        val benBackground = MaterialTheme.colorScheme.surfaceContainer
+        val stripColor by animateColorAsState(
+            targetValue = page.topColor?.takeIf { !page.isBlank && activeTab != null }?.let { Color(it) } ?: benBackground,
+            animationSpec = tween(durationMillis = 150),
+            label = "topStripColor",
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(topStrip)
+                .drawBehind { drawRect(stripColor) },
+        )
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .windowInsetsPadding(topStrip)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                 // Make room for the keyboard when typing into the page (not for the search
                 // card's keyboard: the page shouldn't jump behind the card).

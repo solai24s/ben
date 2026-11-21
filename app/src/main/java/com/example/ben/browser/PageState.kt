@@ -17,6 +17,8 @@ data class PageState(
     val isTranslated: Boolean = false,
     /** A translation (or restoring the original) is in progress. */
     val isTranslating: Boolean = false,
+    /** The colour along the page's top edge (ARGB), or null if it has none. */
+    val topColor: Int? = null,
 ) {
     /** True before anything has been loaded (shows the empty placeholder). */
     val isBlank: Boolean get() = url.isEmpty() || url == "about:blank"

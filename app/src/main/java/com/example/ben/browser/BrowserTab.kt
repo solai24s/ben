@@ -368,6 +368,16 @@ class BrowserTab(
                         override fun onDisconnect(port: WebExtension.Port) {
                             if (helperPort === port) helperPort = null
                         }
+
+                        // The colour along the page's top edge, for the strip above the page.
+                        override fun onPortMessage(message: Any, port: WebExtension.Port) {
+                            if (helperPort !== port) return
+                            val json = message as? JSONObject ?: return
+                            if (json.optString("type") != "topColor") return
+                            val color = json.optString("color").takeIf { !json.isNull("color") }
+                                ?.let { runCatching { android.graphics.Color.parseColor(it) }.getOrNull() }
+                            _state.update { it.copy(topColor = color) }
+                        }
                     })
                     sendPageSettings(port, SitePrefs.hostOf(port.sender.url))
                 }

@@ -4,6 +4,9 @@
 // - forceDark darkens a light page (inverts it, keeping images/video natural). Pages that are
 //   already dark are left alone. Many sites switch to their own dark theme late (after load,
 //   by script), so the page is re-checked when it finishes loading and whenever it changes theme.
+// The helper also tells Ben the colour at the very top of the page ({type: "topColor",
+// color: "#rrggbb" or null}), so Ben can paint the strip above the page (where the hidden status
+// bar would be) to match. null = the page has no background colour there.
 "use strict";
 
 const port = browser.runtime.connectNative("ben");
@@ -73,11 +76,15 @@ function applyForceDark(on) {
 // Measures the page as it really is (without our styles), then darkens it only if it's light.
 function evaluate() {
   removeDark();
-  if (!wantDark || pageIsAlreadyDark()) return;
+  if (!wantDark || pageIsAlreadyDark()) {
+    reportTopColor();
+    return;
+  }
   const style = document.createElement("style");
   style.id = DARK_STYLE_ID;
   style.textContent = DARK_CSS + (hasNoBackground() ? WHITE_CANVAS_CSS : "");
   (document.head || document.documentElement).appendChild(style);
+  reportTopColor();
 }
 
 function removeDark() {
@@ -128,3 +135,66 @@ function pageIsAlreadyDark() {
   const text = document.body && colorOf(getComputedStyle(document.body).color);
   return !!text && text.luminance > 0.7;
 }
+
+/* ---------------- Top colour ---------------- */
+
+let lastTopColor;  // undefined = nothing sent yet
+let topColorTimer = null;
+
+// The colour showing along the page's top edge: the background of the topmost element there
+// that has one (sampled in the middle and near both sides, the middle wins when they differ).
+function topColor() {
+  const width = window.innerWidth;
+  for (const x of [width / 2, width * 0.1, width * 0.9]) {
+    for (const element of document.elementsFromPoint(x, 1)) {
+      const value = getComputedStyle(element).backgroundColor;
+      const parts = value.match(/[\d.]+/g);
+      if (!parts) continue;
+      const [r, g, b, a = 1] = parts.map(Number);
+      if (a < 0.5) continue;
+      return document.getElementById(DARK_STYLE_ID) ? forceDarkened(r, g, b) : [r, g, b];
+    }
+  }
+  return null;
+}
+
+// What Force Dark's invert(1) hue-rotate(180deg) turns a colour into.
+function forceDarkened(r, g, b) {
+  [r, g, b] = [255 - r, 255 - g, 255 - b];
+  return [
+    -0.574 * r + 1.43 * g + 0.144 * b,
+    0.426 * r + 0.43 * g + 0.144 * b,
+    0.426 * r + 1.43 * g - 0.856 * b,
+  ].map((v) => Math.max(0, Math.min(255, Math.round(v))));
+}
+
+function reportTopColor() {
+  if (!document.documentElement) return;
+  const rgb = topColor();
+  const color = rgb ? "#" + rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("") : null;
+  if (color === lastTopColor) return;
+  lastTopColor = color;
+  port.postMessage({ type: "topColor", color });
+}
+
+// At most every 150ms while things change (scrolling, a theme switch, late styles).
+function scheduleTopColor() {
+  if (topColorTimer) return;
+  topColorTimer = setTimeout(() => {
+    topColorTimer = null;
+    reportTopColor();
+  }, 150);
+}
+
+whenReady(reportTopColor);
+whenLoaded(() => {
+  reportTopColor();
+  window.addEventListener("scroll", scheduleTopColor, { passive: true });
+  window.addEventListener("resize", scheduleTopColor, { passive: true });
+  const watcher = new MutationObserver(scheduleTopColor);
+  const options = { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-color-mode"] };
+  watcher.observe(document.documentElement, options);
+  if (document.body) watcher.observe(document.body, options);
+  // Pages that restyle themselves a little after loading.
+  setTimeout(reportTopColor, 1000);
+});

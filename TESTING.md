@@ -211,3 +211,11 @@ Not tried on the phone yet: everything below needs your eyes.
 ## Tab switcher position (v1.34)
 - [ ] Open the tab switcher: the title and card sit lower than before (centred in the space above the bottom bar), not crowding the top.
 - [ ] Close a tab by swiping it up: "Clear All Tabs" appears in the gap under the card, clear of the bottom bar.
+
+## Top strip in the page colour (v1.35)
+- [ ] Status bar still hidden. The page now starts just below where the status bar would be (nothing behind the camera), and that strip has the colour of the page's top edge, so it looks seamless.
+- [ ] Hacker News: the strip is orange at the top of the page. Scroll down: it follows whatever colour is at the top (it changes softly, within a moment).
+- [ ] A dark site (or Force Dark on a light one): the strip is dark too.
+- [ ] No page (new tab / easter egg page): the strip is Ben's own background.
+- [ ] Open the tab switcher: the strip turns green with the background as the card shrinks. Check this doesn't look jarring.
+- [ ] Swipe down from the top edge: the status bar still shows briefly over the strip and hides again.
