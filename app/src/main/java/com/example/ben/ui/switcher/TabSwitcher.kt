@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -282,10 +281,13 @@ fun TabSwitcher(
                     },
                 )
             }
+            // Same weight as the space above: the title + card are centred above the bottom bar,
+            // and Clear All sits in the middle of the gap under the card. (The card's size
+            // leaves room for ClearAllArea, so the gap always fits the button.)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(ClearAllArea),
+                    .weight(1f),
                 contentAlignment = Alignment.Center,
             ) {
                 ClearAllButton(
@@ -293,7 +295,6 @@ fun TabSwitcher(
                     onClick = ::clearAll,
                 )
             }
-            Spacer(Modifier.weight(1f))
         }
 
         // The card being swiped, above everything, so it can travel off the top of the screen.
