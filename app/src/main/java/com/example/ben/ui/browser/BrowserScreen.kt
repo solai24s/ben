@@ -1,5 +1,9 @@
 package com.example.ben.ui.browser
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -45,6 +49,8 @@ import com.example.ben.R
 import com.example.ben.browser.BrowserViewModel
 import com.example.ben.engine.await
 import com.example.ben.search.SearchViewModel
+import com.example.ben.ui.menu.PageMenu
+import com.example.ben.ui.menu.PageMenuActions
 import com.example.ben.ui.search.SearchMode
 import com.example.ben.ui.search.SearchOverlay
 import com.example.ben.ui.search.rememberVoiceSearch
@@ -69,6 +75,10 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
     val activeTab by viewModel.activeTab.collectAsState()
     val loaded by viewModel.loaded.collectAsState()
     val page by viewModel.page.collectAsState()
+    val isPinned by viewModel.isPinned.collectAsState()
+    val zoomPercent by viewModel.zoomPercent.collectAsState()
+    val desktopMode by viewModel.desktopMode.collectAsState()
+    val translationSupported by viewModel.translationSupported.collectAsState()
     val history by searchViewModel.history.collectAsState()
     val suggestions by searchViewModel.suggestions.collectAsState()
 
@@ -85,6 +95,10 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
     var pageBounds by remember { mutableStateOf<Rect?>(null) }
 
     val noTabs = loaded && tabs.isEmpty()
+
+    LaunchedEffect(Unit) {
+        viewModel.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+    }
 
     // Bottom bar look: 0 = page bar, 1 = switcher / easter egg bar (gear instead of ^).
     val switcherProgress = remember { Animatable(0f) }
@@ -219,7 +233,8 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
                     .offset { IntOffset(0, barOffsetPx.value.roundToInt()) },
             ) {
                 // When the bar is hidden the loading bar stays visible at the bottom edge.
-                LoadingBar(progress = page.progress, isLoading = page.isLoading && !homeLike)
+                // (With the page menu open, the loading bar moves to the menu's top edge.)
+                LoadingBar(progress = page.progress, isLoading = page.isLoading && !homeLike && !menuOpen)
                 val backgroundTabIds = tabs
                     .filter { it.id != activeTab?.id }
                     .sortedByDescending { it.lastUsed.value }
@@ -239,14 +254,49 @@ fun BrowserScreen(viewModel: BrowserViewModel, searchViewModel: SearchViewModel)
             }
         }
 
-        TempPageMenu(
+        PageMenu(
             visible = menuOpen,
             page = page,
+            isPinned = isPinned,
+            zoomPercent = zoomPercent,
+            desktopMode = desktopMode,
+            showTranslate = translationSupported, // + "Allow Google Translate" setting in Phase 9
             onDismiss = { menuOpen = false },
-            onEditAddress = { openSearch(SearchMode.EditCurrentPage) },
-            onBack = viewModel::goBack,
-            onForward = viewModel::goForward,
-            onReload = viewModel::reload,
+            actions = remember(viewModel) {
+                PageMenuActions(
+                    back = { viewModel.goBack() },
+                    forward = { viewModel.goForward() },
+                    editAddress = { openSearch(SearchMode.EditCurrentPage) },
+                    copyLink = {
+                        val url = viewModel.page.value.url
+                        context.getSystemService(ClipboardManager::class.java)
+                            .setPrimaryClip(ClipData.newPlainText("Link", url))
+                        // Android 13+ shows its own "Copied" confirmation.
+                        if (Build.VERSION.SDK_INT < 33) {
+                            Toast.makeText(context, R.string.link_copied, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    reload = { viewModel.reload() },
+                    togglePin = viewModel::togglePin,
+                    find = {
+                        menuOpen = false
+                        Toast.makeText(context, R.string.find_coming, Toast.LENGTH_SHORT).show()
+                    },
+                    share = {
+                        val send = Intent(Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, viewModel.page.value.url)
+                        context.startActivity(Intent.createChooser(send, null))
+                    },
+                    toggleTranslate = viewModel::toggleTranslation,
+                    zoomIn = { viewModel.changeZoom(+1) },
+                    zoomOut = { viewModel.changeZoom(-1) },
+                    toggleDesktop = viewModel::toggleDesktopMode,
+                    siteSettings = {
+                        Toast.makeText(context, R.string.site_settings_coming, Toast.LENGTH_SHORT).show()
+                    },
+                )
+            },
         )
 
         SearchOverlay(

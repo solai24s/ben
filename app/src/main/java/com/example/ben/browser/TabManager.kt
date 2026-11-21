@@ -3,8 +3,10 @@ package com.example.ben.browser
 import android.os.Handler
 import android.os.Looper
 import com.example.ben.data.BenDatabase
+import com.example.ben.data.SitePrefs
 import com.example.ben.data.archive.ArchiveEntry
 import com.example.ben.data.tabs.TabEntity
+import com.example.ben.engine.BenHelper
 import com.example.ben.engine.TabThumbnails
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +22,8 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -38,6 +42,7 @@ import java.util.UUID
 class TabManager(
     private val runtime: GeckoRuntime,
     database: BenDatabase,
+    private val sitePrefs: SitePrefs,
     private val thumbnails: TabThumbnails,
     private val scope: CoroutineScope,
 ) {
@@ -67,6 +72,11 @@ class TabManager(
 
     init {
         scope.launch { restore() }
+        // Tabs created before Ben's helper extension finished installing connect to it now.
+        scope.launch {
+            BenHelper.extension.filterNotNull().first()
+            _tabs.value.forEach { it.onHelperReady() }
+        }
     }
 
     private suspend fun restore() {
@@ -170,6 +180,7 @@ class TabManager(
     ) = BrowserTab(
         id = id,
         runtime = runtime,
+        sitePrefs = sitePrefs,
         createdAt = createdAt,
         lastUsed = lastUsed,
         initialPage = page,

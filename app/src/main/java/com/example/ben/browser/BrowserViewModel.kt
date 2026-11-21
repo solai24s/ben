@@ -5,25 +5,41 @@ import android.graphics.Bitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ben.data.BenDatabase
+import com.example.ben.data.SitePrefs
+import com.example.ben.data.pins.PinEntity
 import com.example.ben.engine.GeckoEngine
 import com.example.ben.engine.TabThumbnails
+import com.example.ben.engine.await
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.TranslationsController.RuntimeTranslation
 
 /** Screen state for the browser: the tabs (via [TabManager]) and the current page. */
 class BrowserViewModel(application: Application) : AndroidViewModel(application) {
 
     val thumbnails = TabThumbnails(application)
+    private val database = BenDatabase.get(application)
+    private val sitePrefs = SitePrefs.get(application)
+    private val pinDao = database.pinDao()
 
     private val tabManager = TabManager(
         runtime = GeckoEngine.runtime(application),
-        database = BenDatabase.get(application),
+        database = database,
+        sitePrefs = sitePrefs,
         thumbnails = thumbnails,
         scope = viewModelScope,
     )
@@ -37,6 +53,75 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     val page: StateFlow<PageState> = activeTab
         .flatMapLatest { it?.state ?: flowOf(PageState()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, PageState())
+
+    /** Whether the current page is pinned (SPEC §8.3). Follows every navigation. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val isPinned: StateFlow<Boolean> = page
+        .map { it.url }
+        .distinctUntilChanged()
+        .flatMapLatest { url -> if (url.isBlank()) flowOf(false) else pinDao.isPinned(url) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** The current site's zoom, in percent. */
+    val zoomPercent: StateFlow<Int> = combine(page, sitePrefs.zoom) { page, zoom ->
+        zoom[SitePrefs.hostOf(page.url)] ?: SitePrefs.DEFAULT_ZOOM
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, SitePrefs.DEFAULT_ZOOM)
+
+    /** Whether the current site is shown as its desktop version. */
+    val desktopMode: StateFlow<Boolean> = combine(page, sitePrefs.desktop) { page, desktop ->
+        SitePrefs.hostOf(page.url) in desktop
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    private val _translationSupported = MutableStateFlow(false)
+
+    /** Whether this phone can run Firefox's on-device translation (hides the Translate row if not). */
+    val translationSupported: StateFlow<Boolean> = _translationSupported.asStateFlow()
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+
+    /** Short messages for the user (shown as toasts), e.g. a translation error. */
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
+
+    init {
+        viewModelScope.launch {
+            _translationSupported.value = runCatching {
+                RuntimeTranslation.isTranslationsEngineSupported().await() == true
+            }.getOrDefault(false)
+        }
+    }
+
+    /** Pins or unpins the current page (stored now; the Pinned grid arrives in Phase 6). */
+    fun togglePin() {
+        val current = page.value
+        if (current.isBlank) return
+        val pinned = isPinned.value
+        viewModelScope.launch {
+            if (pinned) {
+                pinDao.delete(current.url)
+            } else {
+                pinDao.upsert(
+                    PinEntity(url = current.url, title = current.title.ifBlank { current.url }, position = System.currentTimeMillis()),
+                )
+            }
+        }
+    }
+
+    /** Zooms the current site in or out by one step (10%). */
+    fun changeZoom(steps: Int) {
+        val host = SitePrefs.hostOf(page.value.url) ?: return
+        sitePrefs.setZoomPercent(host, sitePrefs.zoomPercent(host) + steps * SitePrefs.ZOOM_STEP)
+        activeTab.value?.applyZoom()
+    }
+
+    fun toggleDesktopMode() {
+        val host = SitePrefs.hostOf(page.value.url) ?: return
+        activeTab.value?.setDesktopMode(!sitePrefs.desktopMode(host))
+    }
+
+    fun toggleTranslation() {
+        val tab = activeTab.value ?: return
+        viewModelScope.launch { tab.toggleTranslation()?.let { _messages.emit(it) } }
+    }
 
     /** Called with what the user typed or picked in the search card. */
     fun submit(input: String, inNewTab: Boolean) {

@@ -51,21 +51,24 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Updating GeckoView: change `geckoview` in `libs.versions.toml`. The newest stable version is listed at `https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml`.
 
 ## Current status
-- **Phase 4 done** (multiple tabs, tab switcher, easter egg page, session restore). Version **1.02**. Waiting for the owner's "go" for Phase 5.
+- **Phase 5 done** (page menu). Version **1.04**. Waiting for the owner's "go" for Phase 6.
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
 - Code layout:
-  - `engine/`: GeckoEngine (the one runtime), Favicons, TabThumbnails (WebP files in `filesDir/thumbnails`), GeckoResults (`await`).
+  - `engine/`: GeckoEngine (the one runtime), BenHelper (built-in web extension in `assets/extensions/ben-helper`: per-site CSS zoom over native messaging), Favicons, TabThumbnails (WebP files in `filesDir/thumbnails`), GeckoResults (`await`).
   - `browser/`: TabManager (owns all tabs, saves/restores them, max 4 awake sessions), BrowserTab (one GeckoSession + `StateFlow<PageState>`, can sleep/wake), BrowserViewModel, UrlInput.
-  - `data/`: Room BenDatabase v2 with history, tabs and archive.
+  - `data/`: Room BenDatabase v3 with history, tabs, archive and pins. SitePrefs is DataStore with per-host zoom and desktop mode, held in memory.
   - `search/`, `ui/search/`: the search card.
   - `ui/switcher/`: TabSwitcher, TabCard, ClearAllButton.
-  - `ui/browser/`: BrowserScreen, BottomBar, TabStack, GeckoPage, LoadingBar, EasterEggPage, TempPageMenu.
+  - `ui/menu/`: PageMenu (card, swipe-down close), NavPill, ActionTiles, MenuRows.
+  - `ui/browser/`: BrowserScreen, BottomBar, TabStack, GeckoPage, LoadingBar, EasterEggPage.
   - `ui/common/`: Scrim, BenGradient, BenMark, Haptics.
-- Placeholders to replace: `TempPageMenu` (→ real page menu, Phase 5), `BenMark` (placeholder "B", final art Phase 10), the gear (shows a toast until App Settings in Phase 9), icons in `res/drawable/ic_*.xml` (Material Icons, swap for Material Symbols).
+- Placeholders to replace: the Find tile and Site Settings row show toasts (Phases 7/8), `BenMark` (placeholder "B", final art Phase 10), the gear (shows a toast until App Settings in Phase 9), icons in `res/drawable/ic_*.xml` (Material Icons, swap for Material Symbols).
 - Room schema JSON is exported to `app/schemas/`. Commit it. Bump the DB version and add an AutoMigration when tables change.
 
 ## Known issues
-- The loading bar stays on the bottom bar's edge even with the page menu open. SPEC §7.2 moves it to the menu card's top edge (Phase 5).
+- Zoom is CSS `zoom` on the page's root element (GeckoView has no page-zoom API). Most pages reflow fine, but some (e.g. Wikipedia mobile) overflow slightly to the right above 100%.
+- The very first launch after installing Ben waits ~20s on the first page while the helper extension installs. Later launches are normal (~1s).
+- Translate uses Firefox's on-device engine. The first translation of a language downloads its model from Mozilla (one-time).
 - The search morph is an approximation of a shared-element transform: the card grows to full screen, then fades to reveal the page.
 - Restored or sleeping tabs reload from the network when opened, so they can be blank for a few seconds. The switcher's zoom-in can reveal a blank page while that happens.
 - Favicons: GeckoView has no favicon API. Ben fetches `<site>/favicon.ico` through the engine (anonymous). Sites that only declare icons with `<link rel=icon>` get a letter badge. A more accurate fix is a small built-in extension that reads the page's icon links (Phase 6 or 10).
@@ -89,3 +92,7 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-21: Phase 4: links that open a new window get a fresh unopened GeckoSession returned from `onNewSession` (GeckoView opens it). The new tab is activated on the next main-loop turn. GeckoPage only attaches *open* sessions, because `GeckoView.setSession` would otherwise try to open it with a default runtime.
 - 2026-11-21: Phase 4: the first scroll report after a page load or tab restore only sets a baseline, so a restored scroll position doesn't hide the bar.
 - 2026-11-21: Versioning starts: 1.01 = first Phase 4 install, 1.02 = Phase 4 fixes.
+- 2026-11-21: Phase 5: pins are stored now (Room `pins`, DB v3), so the Pin tile is real. The Pinned grid is still Phase 6.
+- 2026-11-21: Phase 5: Desktop Site per host. `onLoadRequest` cancels and re-issues a load when the target host needs the other UA/viewport mode. `onLocationChange` catches back/forward and restored pages (switch + reload).
+- 2026-11-21: Phase 5: zoom range 50–200% in 10% steps. The helper's content script runs at document_start and asks for nothing. Ben pushes the zoom on each page connection and on +/−.
+- 2026-11-21: Phase 5: a hidden-but-disabled `clickable` still swallows taps, which blocked ^ under the gear. Bar buttons now drop their click handling entirely when off.

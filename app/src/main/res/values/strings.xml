@@ -19,4 +19,22 @@
     <string name="settings_coming">App Settings arrive in Phase 9</string>
     <string name="clear_all_tabs">Clear All Tabs</string>
     <string name="new_tab_title">New tab</string>
+    <string name="copy_link">Copy link</string>
+    <string name="link_copied">Link copied</string>
+    <string name="edit_address">Edit address</string>
+    <string name="pin">Pin</string>
+    <string name="pinned">Pinned</string>
+    <string name="find">Find</string>
+    <string name="share">Share</string>
+    <string name="translate">Translate</string>
+    <string name="translating">Translating…</string>
+    <string name="original">Original</string>
+    <string name="zoom">Zoom</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
+    <string name="zoom_value">%1$d%%</string>
+    <string name="desktop_site">Desktop Site</string>
+    <string name="site_settings">Site Settings</string>
+    <string name="find_coming">Find in page arrives in Phase 7</string>
+    <string name="site_settings_coming">Site Settings arrive in Phase 8</string>
 </resources>

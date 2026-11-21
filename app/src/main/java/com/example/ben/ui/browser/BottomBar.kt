@@ -137,7 +137,8 @@ private fun BarButton(
         modifier = modifier
             .size(48.dp)
             .clip(CircleShape)
-            .clickable(enabled = clickable, onClickLabel = label, onClick = onClick),
+            // When off, no touch handling at all: a hidden button must not block the one beneath it.
+            .then(if (clickable) Modifier.clickable(onClickLabel = label, onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) { content() }
 }

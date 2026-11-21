@@ -26,6 +26,6 @@ object GeckoEngine {
             .aboutConfigEnabled(false)
             .remoteDebuggingEnabled(false)
             .build()
-        return GeckoRuntime.create(appContext, settings)
+        return GeckoRuntime.create(appContext, settings).also(BenHelper::install)
     }
 }

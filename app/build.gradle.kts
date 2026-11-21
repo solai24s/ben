@@ -18,7 +18,7 @@ android {
         minSdk = 31
         targetSdk = 37
         // Bump `revision` for every build installed on the phone: 1 → "1.01", 2 → "1.02", …
-        val revision = 2
+        val revision = 4
         versionCode = 100 + revision
         versionName = "1.%02d".format(revision)
 
@@ -66,6 +66,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.datastore.preferences)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

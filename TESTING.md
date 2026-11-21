@@ -45,3 +45,17 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] Easter egg page: tapping the B wobbles it; the bar shows only + and the gear.
 - [ ] Back on a page with no history opens the switcher; Back in the switcher returns to your tab.
 - [ ] Swipe Ben away from recents and reopen: your tabs come back (with back/forward history), on the tab you used last.
+
+## Phase 5: Page menu (v1.04)
+- [ ] ^ opens the page menu: it slides up, the page dims behind it, and the loading line sits on the menu's top edge while a page loads.
+- [ ] Close it by tapping above it, pressing Back, or swiping it down (a short swipe springs back).
+- [ ] ‹ / › go back/forward with a little sideways nudge and a light vibration; they're greyed out when unavailable.
+- [ ] The address shows the short domain (cut off at the start if long). Tapping it edits the address.
+- [ ] Copy link: the icon squeezes, and the link is on the clipboard.
+- [ ] Reload: the icon turns a quarter and springs back, and the page reloads.
+- [ ] Pin: the icon turns solid, the label says "Pinned", the tile bounces with a tick. Tap again: back to "Pin" instantly. Pins come back after restarting Ben.
+- [ ] Share opens Android's share sheet with the link.
+- [ ] Translate (try a French/German page): the page turns English. The first time takes a while because the language pack downloads. Tap "Original" to undo.
+- [ ] Zoom − / +: the page shrinks/grows in 10% steps (50–200%). Leave and come back to the site: the zoom is remembered.
+- [ ] Desktop Site: the page reloads as the desktop version; remembered for that site; untick to go back.
+- [ ] Find and Site Settings show "arrives in Phase 7/8" for now.

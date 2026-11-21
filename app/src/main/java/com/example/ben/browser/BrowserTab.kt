@@ -1,17 +1,25 @@
 package com.example.ben.browser
 
+import com.example.ben.data.SitePrefs
+import com.example.ben.engine.BenHelper
+import com.example.ben.engine.await
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import org.json.JSONObject
+import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoSession.ContentDelegate
 import org.mozilla.geckoview.GeckoSession.NavigationDelegate
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
 import org.mozilla.geckoview.GeckoSession.ProgressDelegate
 import org.mozilla.geckoview.GeckoSession.ScrollDelegate
+import org.mozilla.geckoview.TranslationsController.SessionTranslation
+import org.mozilla.geckoview.WebExtension
 
 /**
  * One tab: a [GeckoSession] plus a [StateFlow] of its [PageState]. Owned by [TabManager].
@@ -25,6 +33,7 @@ import org.mozilla.geckoview.GeckoSession.ScrollDelegate
 class BrowserTab(
     val id: String,
     private val runtime: GeckoRuntime,
+    private val sitePrefs: SitePrefs,
     val createdAt: Long,
     lastUsed: Long = createdAt,
     initialPage: PageState = PageState(),
@@ -45,6 +54,9 @@ class BrowserTab(
     // null = no scroll seen yet on this page: the first report (e.g. a restored scroll position)
     // only sets the baseline, so the bar doesn't hide by itself.
     private var lastScrollY: Int? = null
+
+    // The helper extension's connection to the current page (for zoom). Null between pages.
+    private var helperPort: WebExtension.Port? = null
 
     var session: GeckoSession = newSession()
         private set
@@ -93,6 +105,50 @@ class BrowserTab(
         if (session.isOpen) session.setActive(active)
     }
 
+    /** Re-sends the current site's zoom level to the page (after it changes). */
+    fun applyZoom() {
+        helperPort?.let { sendZoom(it, SitePrefs.hostOf(_state.value.url)) }
+    }
+
+    /** Switches the current site between its mobile and desktop versions, then reloads. */
+    fun setDesktopMode(enabled: Boolean) {
+        val host = SitePrefs.hostOf(_state.value.url) ?: return
+        sitePrefs.setDesktopMode(host, enabled)
+        applyDesktopMode(session, enabled)
+        session.reload()
+    }
+
+    /**
+     * Translates the page to English with Firefox's on-device translation, or restores the
+     * original if it's already translated. Returns an error message, or null if it worked.
+     */
+    suspend fun toggleTranslation(): String? {
+        val translation = session.sessionTranslation ?: return "Translation isn't available"
+        val page = _state.value
+        if (page.isTranslating) return null
+        if (!page.isTranslated) {
+            val from = page.pageLanguage ?: return "Couldn't detect the page's language"
+            if (from.startsWith("en")) return "This page is already in English"
+        }
+        _state.update { it.copy(isTranslating = true) }
+        return try {
+            if (page.isTranslated) {
+                translation.restoreOriginalPage().await()
+            } else {
+                val options = SessionTranslation.TranslationOptions.Builder().downloadModel(true).build()
+                translation.translate(page.pageLanguage!!, "en", options).await()
+            }
+            null
+        } catch (e: Throwable) {
+            e.message ?: "Translation failed"
+        } finally {
+            _state.update { it.copy(isTranslating = false) }
+        }
+    }
+
+    /** Called when Ben's helper extension finishes installing (for tabs created before that). */
+    fun onHelperReady() = attachHelper(session)
+
     /** Closes the tab's engine session for good. */
     fun close() {
         if (session.isOpen) session.close()
@@ -109,6 +165,13 @@ class BrowserTab(
                 hasUserGesture: Boolean,
             ) {
                 _state.update { it.copy(url = url.orEmpty()) }
+                // Pages reached without a load request (back/forward, restored tabs) get their
+                // site's desktop setting here instead.
+                val host = SitePrefs.hostOf(url)
+                if (host != null && sitePrefs.desktopMode(host) != session.isDesktopMode()) {
+                    applyDesktopMode(session, sitePrefs.desktopMode(host))
+                    session.reload()
+                }
             }
 
             override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
@@ -122,12 +185,35 @@ class BrowserTab(
             // Links asking for a new window (target=_blank, window.open) open a new tab (SPEC §7.5).
             override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? =
                 onNewWindow(uri)
+
+            // Desktop Site is remembered per site: switch modes before loading a site that
+            // needs the other one (cancel this load and start it again in the right mode).
+            override fun onLoadRequest(
+                session: GeckoSession,
+                request: NavigationDelegate.LoadRequest,
+            ): GeckoResult<AllowOrDeny>? {
+                val host = SitePrefs.hostOf(request.uri) ?: return null
+                val wanted = sitePrefs.desktopMode(host)
+                if (wanted == session.isDesktopMode()) return null
+                applyDesktopMode(session, wanted)
+                session.loadUri(request.uri)
+                return GeckoResult.fromValue(AllowOrDeny.DENY)
+            }
         }
 
         session.progressDelegate = object : ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
                 // Clear the old title so it isn't saved against the new page's address.
-                _state.update { it.copy(isLoading = true, progress = 0, title = "", scrolledDown = false) }
+                _state.update {
+                    it.copy(
+                        isLoading = true,
+                        progress = 0,
+                        title = "",
+                        scrolledDown = false,
+                        pageLanguage = null,
+                        isTranslated = false,
+                    )
+                }
                 lastScrollY = null
             }
 
@@ -161,6 +247,23 @@ class BrowserTab(
             }
         }
 
+        // Translate (SPEC §8.2): the engine reports the page language and whether it's translated.
+        session.translationsSessionDelegate = object : SessionTranslation.Delegate {
+            override fun onTranslationStateChange(
+                session: GeckoSession,
+                translationState: SessionTranslation.TranslationState?,
+            ) {
+                _state.update {
+                    it.copy(
+                        pageLanguage = translationState?.detectedLanguages?.docLangTag ?: it.pageLanguage,
+                        isTranslated = translationState?.requestedTranslationPair != null,
+                    )
+                }
+            }
+        }
+
+        attachHelper(session)
+
         // Hide on scroll (SPEC §7.4): the slightest scroll down hides the bar, the slightest
         // scroll up (or reaching the top) brings it back.
         session.scrollDelegate = object : ScrollDelegate {
@@ -178,5 +281,40 @@ class BrowserTab(
                 _state.update { it.copy(scrolledDown = scrolledDown) }
             }
         }
+    }
+
+    /** Listens for the helper extension's page connections, and sends each page its zoom. */
+    private fun attachHelper(session: GeckoSession) {
+        val extension = BenHelper.extension.value ?: return
+        session.webExtensionController.setMessageDelegate(
+            extension,
+            object : WebExtension.MessageDelegate {
+                override fun onConnect(port: WebExtension.Port) {
+                    helperPort = port
+                    port.setDelegate(object : WebExtension.PortDelegate {
+                        override fun onDisconnect(port: WebExtension.Port) {
+                            if (helperPort === port) helperPort = null
+                        }
+                    })
+                    sendZoom(port, SitePrefs.hostOf(port.sender.url))
+                }
+            },
+            BenHelper.NATIVE_APP,
+        )
+    }
+
+    private fun sendZoom(port: WebExtension.Port, host: String?) {
+        val zoom = sitePrefs.zoomPercent(host) / 100.0
+        port.postMessage(JSONObject().put("type", "zoom").put("value", zoom))
+    }
+
+    private fun GeckoSession.isDesktopMode() =
+        settings.userAgentMode == GeckoSessionSettings.USER_AGENT_MODE_DESKTOP
+
+    private fun applyDesktopMode(session: GeckoSession, desktop: Boolean) {
+        session.settings.userAgentMode =
+            if (desktop) GeckoSessionSettings.USER_AGENT_MODE_DESKTOP else GeckoSessionSettings.USER_AGENT_MODE_MOBILE
+        session.settings.viewportMode =
+            if (desktop) GeckoSessionSettings.VIEWPORT_MODE_DESKTOP else GeckoSessionSettings.VIEWPORT_MODE_MOBILE
     }
 }

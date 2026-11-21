@@ -11,6 +11,12 @@ data class PageState(
     val canGoForward: Boolean = false,
     /** The user last scrolled down the page, so the bottom bar should hide (SPEC §7.4). */
     val scrolledDown: Boolean = false,
+    /** The page's language as detected by the engine (e.g. "fr"), once known. */
+    val pageLanguage: String? = null,
+    /** The page is currently shown translated to English. */
+    val isTranslated: Boolean = false,
+    /** A translation (or restoring the original) is in progress. */
+    val isTranslating: Boolean = false,
 ) {
     /** True before anything has been loaded (shows the empty placeholder). */
     val isBlank: Boolean get() = url.isEmpty() || url == "about:blank"
