@@ -88,7 +88,8 @@ fun BrowserScreen(
     val isPinned by viewModel.isPinned.collectAsState()
     val zoomPercent by viewModel.zoomPercent.collectAsState()
     val desktopMode by viewModel.desktopMode.collectAsState()
-    val translationSupported by viewModel.translationSupported.collectAsState()
+    val showTranslate by viewModel.showTranslate.collectAsState()
+    val autoOpenKeyboard by viewModel.autoOpenKeyboard.collectAsState()
     val find by viewModel.find.collectAsState()
     val siteSettings by viewModel.siteSettings.collectAsState()
     val pins by searchViewModel.pins.collectAsState()
@@ -116,6 +117,7 @@ fun BrowserScreen(
         viewModel.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
     }
 
+
     // Bottom bar look: 0 = page bar, 1 = switcher / easter egg bar (gear instead of ^).
     val switcherProgress = remember { Animatable(0f) }
     val homeProgress = remember { Animatable(0f) }
@@ -134,6 +136,17 @@ fun BrowserScreen(
         firstLoad = false
     }
     val barProgress = { max(homeProgress.value, switcherProgress.value) }
+
+    // A link from another app opened a new tab: show it (close whatever was on top).
+    LaunchedEffect(Unit) {
+        viewModel.linkFromOtherApp.collect {
+            settingsStack = emptyList()
+            searchOpen = false
+            menuOpen = false
+            switcherOpen = false
+            switcherProgress.snapTo(0f)
+        }
+    }
 
     fun closeFind() {
         findOpen = false
@@ -291,7 +304,7 @@ fun BrowserScreen(
             isPinned = isPinned,
             zoomPercent = zoomPercent,
             desktopMode = desktopMode,
-            showTranslate = translationSupported, // + "Allow Google Translate" setting in Phase 9
+            showTranslate = showTranslate,
             siteSettings = siteSettings,
             onDismiss = { menuOpen = false },
             actions = remember(viewModel) {
@@ -361,6 +374,7 @@ fun BrowserScreen(
             onRemovePin = searchViewModel::removePin,
             onVoice = voiceSearch,
             onClosed = { searchOpen = false },
+            autoOpenKeyboard = autoOpenKeyboard,
             // The card now covers the screen: close the switcher behind it, so the new tab's
             // page is what the card fades away to.
             onCovered = {

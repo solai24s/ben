@@ -1,6 +1,16 @@
 package com.example.ben.ui.settings
 
 import android.app.DownloadManager
+import android.app.role.RoleManager
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -30,7 +40,30 @@ fun AppSettingsScreen(
     val version = remember { versionText(context) }
     val noDownloadsApp = stringResource(R.string.no_downloads_app)
     val nothingToExport = stringResource(R.string.export_nothing)
-    val comingLater = stringResource(R.string.coming_soon)
+
+    // Set Ben as Default Browser: ✓ when Ben is the default, checked again whenever the screen
+    // comes back (e.g. from the system's default-apps settings).
+    val roleManager = remember { context.getSystemService(RoleManager::class.java) }
+    var isDefault by remember { mutableStateOf(roleManager.isRoleHeld(RoleManager.ROLE_BROWSER)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) isDefault = roleManager.isRoleHeld(RoleManager.ROLE_BROWSER)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val openDefaultApps = {
+        context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    var roleAskedAt by remember { mutableStateOf(0L) }
+    val requestRole = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        isDefault = roleManager.isRoleHeld(RoleManager.ROLE_BROWSER)
+        // Android stops showing its dialog once it's been declined and answers at once; offer
+        // the settings page then (but not when the user just pressed Cancel in the dialog).
+        val answeredInstantly = System.currentTimeMillis() - roleAskedAt < 500
+        if (!isDefault && answeredInstantly) openDefaultApps()
+    }
 
     SettingsScaffold(title = stringResource(R.string.app_settings), onBack = onBack) {
         item {
@@ -47,8 +80,17 @@ fun AppSettingsScreen(
                 SettingsRow(
                     label = stringResource(R.string.set_default_browser),
                     icon = R.drawable.ic_web_asset,
-                    onClick = { showMessage(comingLater) },
-                    trailing = { CheckMark(visible = false) },
+                    onClick = {
+                        if (!isDefault) {
+                            if (roleManager.isRoleAvailable(RoleManager.ROLE_BROWSER)) {
+                                roleAskedAt = System.currentTimeMillis()
+                                requestRole.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_BROWSER))
+                            } else {
+                                openDefaultApps()
+                            }
+                        }
+                    },
+                    trailing = { CheckMark(visible = isDefault) },
                 )
                 SettingsRow(
                     label = stringResource(R.string.search_engines),

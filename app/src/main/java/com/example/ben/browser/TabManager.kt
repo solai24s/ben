@@ -7,6 +7,7 @@ import com.example.ben.data.SitePrefs
 import com.example.ben.data.archive.ArchiveEntry
 import com.example.ben.data.tabs.TabEntity
 import com.example.ben.engine.BenHelper
+import com.example.ben.engine.Downloads
 import com.example.ben.engine.TabThumbnails
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +49,10 @@ class TabManager(
     private val scope: CoroutineScope,
     /** "Archive Inactive Tabs": tabs unused for longer than this are archived (SPEC_PART2 §5.2). */
     private val archiveAfterMs: () -> Long,
+    /** "Always Open App Links" (SPEC_PART2 §2). */
+    private val alwaysOpenAppLinks: () -> Boolean,
+    private val externalApps: ExternalApps,
+    private val downloads: Downloads,
 ) {
     private val tabDao = database.tabDao()
     private val archiveDao = database.archiveDao()
@@ -72,6 +77,9 @@ class TabManager(
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
     private val watchers = mutableMapOf<String, Job>()
+
+    // Links from other apps that arrived before saved tabs were restored.
+    private val pendingLinks = mutableListOf<String>()
 
     init {
         scope.launch { restore() }
@@ -108,6 +116,8 @@ class TabManager(
         restored.forEach(::watch)
         restored.maxByOrNull { it.lastUsed.value }?.let { activate(it.id) }
         thumbnails.deleteAllExcept(restored.map { it.id }.toSet())
+        pendingLinks.forEach(::newTab)
+        pendingLinks.clear()
         _loaded.value = true
     }
 
@@ -118,6 +128,11 @@ class TabManager(
         add(tab)
         activate(tab.id)
         tab.load(url)
+    }
+
+    /** A link from another app (Ben as default browser): a new tab, once saved tabs are back. */
+    fun openFromOtherApp(url: String) {
+        if (_loaded.value) newTab(url) else pendingLinks += url
     }
 
     /** Makes a tab the current one: wakes it, pauses the others, puts old ones to sleep. */
@@ -225,7 +240,23 @@ class TabManager(
         engineOpensSession = engineOpensSession,
         onNewWindow = ::openNewWindow,
         onCloseRequest = { close(it.id) },
+        linkAction = ::linkAction,
+        onDownload = downloads::save,
     )
+
+    /**
+     * Where a page load goes (SPEC_PART2 §2). Links a browser can't show (tel:, intent:, …) go to
+     * their app. With Always Open App Links on, a tapped link to another site opens in its app
+     * when one is installed; typed addresses and links within the same site stay in Ben.
+     */
+    private fun linkAction(uri: String, currentUrl: String, direct: Boolean, gesture: Boolean): LinkAction {
+        if (!ExternalApps.isWebOrEngine(uri)) {
+            return externalApps.openNonWeb(uri)?.let { LinkAction.LoadInstead(it) } ?: LinkAction.Handled
+        }
+        if (!alwaysOpenAppLinks() || direct || !gesture || !uri.startsWith("http")) return LinkAction.LoadHere
+        if (ExternalApps.siteOf(uri) == ExternalApps.siteOf(currentUrl)) return LinkAction.LoadHere
+        return if (externalApps.openInApp(uri)) LinkAction.Handled else LinkAction.LoadHere
+    }
 
     /** A link wants a new window: give GeckoView a fresh session for a new tab, then show it. */
     private fun openNewWindow(uri: String): GeckoResult<GeckoSession> {

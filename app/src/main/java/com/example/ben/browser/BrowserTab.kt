@@ -22,6 +22,7 @@ import org.mozilla.geckoview.GeckoSession.ProgressDelegate
 import org.mozilla.geckoview.GeckoSession.ScrollDelegate
 import org.mozilla.geckoview.TranslationsController.SessionTranslation
 import org.mozilla.geckoview.WebExtension
+import org.mozilla.geckoview.WebResponse
 
 /**
  * One tab: a [GeckoSession] plus a [StateFlow] of its [PageState]. Owned by [TabManager].
@@ -44,6 +45,10 @@ class BrowserTab(
     private var engineOpensSession: Boolean = false,
     private val onNewWindow: (uri: String) -> GeckoResult<GeckoSession>?,
     private val onCloseRequest: (BrowserTab) -> Unit,
+    /** Whether a load happens in Ben or goes to another app (uri, current page, direct, user gesture). */
+    private val linkAction: (uri: String, currentUrl: String, direct: Boolean, gesture: Boolean) -> LinkAction,
+    /** A link that downloads a file instead of showing a page. */
+    private val onDownload: (WebResponse) -> Unit,
 ) {
     private val _state = MutableStateFlow(initialPage)
     val state: StateFlow<PageState> = _state.asStateFlow()
@@ -63,6 +68,10 @@ class BrowserTab(
 
     // Firefox's tracking-protection permission for the current page (to make a site exception).
     private var trackingPermission: ContentPermission? = null
+
+    // False until the tab starts showing a page. A tab opened for a link that went to another
+    // app (or that only downloaded a file) never does, and is closed again.
+    private var everStarted = false
 
     var session: GeckoSession = newSession()
         private set
@@ -234,6 +243,18 @@ class BrowserTab(
                 session: GeckoSession,
                 request: NavigationDelegate.LoadRequest,
             ): GeckoResult<AllowOrDeny>? {
+                // Links for other apps (SPEC_PART2 §2, Always Open App Links).
+                when (val action = linkAction(request.uri, _state.value.url, request.isDirectNavigation, request.hasUserGesture)) {
+                    LinkAction.LoadHere -> Unit
+                    LinkAction.Handled -> {
+                        closeIfEmpty()
+                        return GeckoResult.fromValue(AllowOrDeny.DENY)
+                    }
+                    is LinkAction.LoadInstead -> {
+                        session.loadUri(action.url)
+                        return GeckoResult.fromValue(AllowOrDeny.DENY)
+                    }
+                }
                 val host = SitePrefs.hostOf(request.uri) ?: return null
                 applyTrackingProtection(session, host) // before the page starts loading
                 val wanted = sitePrefs.desktopMode(host)
@@ -246,6 +267,7 @@ class BrowserTab(
 
         session.progressDelegate = object : ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
+                everStarted = true
                 // Clear the old title so it isn't saved against the new page's address.
                 _state.update {
                     it.copy(
@@ -287,6 +309,14 @@ class BrowserTab(
             // The page called window.close().
             override fun onCloseRequest(session: GeckoSession) {
                 onCloseRequest(this@BrowserTab)
+            }
+
+            // A download (the engine won't show it): save it, and close the tab if it was opened just for this.
+            override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
+                onDownload(response)
+                val page = _state.value
+                val onlyThisDownload = !page.canGoBack && (page.isBlank || page.url == response.uri)
+                if (onlyThisDownload) onCloseRequest(this@BrowserTab) else closeIfEmpty()
             }
         }
 
@@ -354,6 +384,11 @@ class BrowserTab(
                 // Force Dark only applies while the phone itself is in dark mode.
                 .put("forceDark", isDarkMode() && sitePrefs.isOn(SiteSwitch.ForceDark, host)),
         )
+    }
+
+    /** Closes the tab if it never showed a page (it was opened for a link that went elsewhere). */
+    private fun closeIfEmpty() {
+        if (!everStarted && !_state.value.canGoBack) onCloseRequest(this)
     }
 
     /** Per-tab tracking protection, following the site's Block Trackers value. */

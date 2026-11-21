@@ -73,6 +73,7 @@ fun SearchOverlay(
     onVoice: (() -> Unit)?,
     onClosed: () -> Unit,
     onCovered: () -> Unit = {},
+    autoOpenKeyboard: Boolean = true,
 ) {
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
@@ -148,6 +149,8 @@ fun SearchOverlay(
                     onOpenPin = openPin,
                     onRemovePin = onRemovePin,
                     onVoice = onVoice,
+                    // "Auto-Open Keyboard" applies to new searches; editing an address always opens it.
+                    autoOpenKeyboard = autoOpenKeyboard || mode == SearchMode.EditCurrentPage,
                     morphProgress = { morph.value },
                     modifier = Modifier
                         // During the morph, grow from the resting height to the full screen

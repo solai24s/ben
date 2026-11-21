@@ -145,3 +145,14 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] Clear History: the search card's History list is empty afterwards.
 - [ ] Clear Cookies and Site Data: you're signed out of websites. Afterwards, check ads are still blocked on adblock-tester.com (not checked on the phone yet, to keep your sign-ins).
 - [ ] Open tabs, pins, the Archive and your Site Settings are all still there afterwards.
+
+## Phase 9, step 9: Default browser, downloads, options (v1.25)
+- [ ] App Settings → Set Ben as Default Browser: Android asks "Set Ben as your default browser app?". Cancel just closes it. Choose Ben → back in Ben the row shows ✓.
+- [ ] With Ben as default (or "Open with Ben"): tap a link in another app (e.g. a chat) → Ben opens it in a new tab, closing any menu, settings or the switcher. Works when Ben was closed too (your other tabs are still there).
+- [ ] Tap a download link (a .zip, a .pdf set to download): "Downloading …" then "Saved … to Downloads". The file is in the Files app and keeps its name. A blank tab opened just for it closes by itself. (Checked on the phone.)
+- [ ] App Settings → Downloads opens the phone's Downloads.
+- [ ] Always Open App Links on: tap a link from another site to e.g. youtube.com / instagram.com → it opens in that app if installed. Typing the address, or links within the same site, stay in Ben. Off: everything stays in Ben.
+- [ ] tel:, mailto: and similar links open the right app (checked: tel: shows the phone's call apps).
+- [ ] Auto-Open Keyboard off: + opens the search card without the keyboard (tap the pill to type). Editing the address (^ → address) still opens it.
+- [ ] Allow Translate off: the page menu has no Translate row; on: it's back. (Checked on the phone.)
+- [ ] Export Data shares "Title — URL" lines; Ben Version shows "1.25 (125)".

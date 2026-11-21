@@ -11,6 +11,7 @@ import com.example.ben.data.SiteSwitch
 import com.example.ben.data.pins.PinEntity
 import com.example.ben.data.settings.AppPrefs
 import com.example.ben.data.settings.Languages
+import com.example.ben.engine.Downloads
 import com.example.ben.engine.GeckoEngine
 import com.example.ben.engine.TabThumbnails
 import com.example.ben.engine.UBlock
@@ -43,6 +44,11 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     private val sitePrefs = SitePrefs.get(application)
     private val pinDao = database.pinDao()
 
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+
+    /** Short messages for the user (shown as toasts), e.g. a translation error. */
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
+
     private val tabManager = TabManager(
         runtime = GeckoEngine.runtime(application),
         database = database,
@@ -54,6 +60,9 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         thumbnails = thumbnails,
         scope = viewModelScope,
         archiveAfterMs = { appPrefs.current.archiveAfter.millis },
+        alwaysOpenAppLinks = { appPrefs.current.alwaysOpenAppLinks },
+        externalApps = ExternalApps(application),
+        downloads = Downloads(application) { _messages.tryEmit(it) },
     )
 
     val tabs: StateFlow<List<BrowserTab>> = tabManager.tabs
@@ -89,10 +98,6 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     /** Whether this phone can run Firefox's on-device translation (hides the Translate row if not). */
     val translationSupported: StateFlow<Boolean> = _translationSupported.asStateFlow()
 
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
-
-    /** Short messages for the user (shown as toasts), e.g. a translation error. */
-    val messages: SharedFlow<String> = _messages.asSharedFlow()
 
     init {
         viewModelScope.launch {
@@ -235,6 +240,26 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         .map { it.state.value }
         .filter { !it.isBlank }
         .joinToString("\n") { page -> if (page.title.isBlank()) page.url else "${page.title} — ${page.url}" }
+
+    private val _linkFromOtherApp = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** A link from another app was opened (the screen closes menus, settings and the switcher). */
+    val linkFromOtherApp: SharedFlow<Unit> = _linkFromOtherApp.asSharedFlow()
+
+    /** A web link from another app (Ben as default browser): opens in a new tab. */
+    fun openFromOtherApp(url: String) {
+        tabManager.openFromOtherApp(url)
+        _linkFromOtherApp.tryEmit(Unit)
+    }
+
+    /** Whether the page menu shows Translate: the phone supports it and "Allow Translate" is on. */
+    val showTranslate: StateFlow<Boolean> = combine(translationSupported, appPrefs.settings) { supported, settings ->
+        supported && settings.allowTranslate
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** "Auto-Open Keyboard" (SPEC_PART2 §2). */
+    val autoOpenKeyboard: StateFlow<Boolean> = appPrefs.settings.map { it.autoOpenKeyboard }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     fun openTab(id: String) = tabManager.activate(id)
     fun closeTab(id: String) = tabManager.close(id)
