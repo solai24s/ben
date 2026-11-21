@@ -188,7 +188,7 @@ private fun SearchRow(
 
 /** A favicon in a History or suggestion row: no backing, rounded corners (fix spec §4). */
 @Composable
-private fun ListFavicon(url: String) = SiteIcon(url = url, iconSize = 24.dp, backing = false)
+private fun ListFavicon(url: String) = SiteIcon(url = url, iconSize = 20.dp, backing = false)
 
 /** Icon for search suggestions. SPEC asks for Google's "G"; a search glass for now. */
 @Composable

@@ -181,3 +181,6 @@ Not tried on the phone yet: everything below needs your eyes.
 - [ ] §6 Pull the page menu down by its address pill: follows the finger, closes past a threshold, springs back otherwise. Dragging elsewhere on the menu does nothing to the card. In Site Settings, pull it down by its title.
 - [ ] §7 Open the tab switcher and tap back into a tab: the page shrinks into its card and grows back. No faded copy of the page lingers behind the card; the green background stays clean the whole time.
 - [ ] §8 Flick a card up: it keeps going at your finger's speed and leaves through the top edge of the screen (no freeze, no sudden vanish). A harder flick leaves faster. Drag it up and stop before letting go: it springs back, however far you dragged. The neighbour slides into the gap quickly.
+
+## Chapter 2 tweak (v1.28)
+- [ ] Search card: History and suggestion favicons are back to 20dp, still with no grey square and rounded corners.
