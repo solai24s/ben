@@ -25,11 +25,6 @@
             android:theme="@style/Theme.Ben"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- Web links from other apps (needed to be the default browser, SPEC_PART2 §2). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -41,6 +36,27 @@
                 <data android:scheme="https" />
             </intent-filter>
         </activity>
+
+        <!--
+            Launcher icons (SPEC_PART2 §8). Each icon is an alias of MainActivity; exactly one is
+            enabled at a time (AppIconManager switches them). Only the default icon exists for now.
+            Change App Icon is implemented but hidden: to enable it, add a row in App Settings →
+            Defaults that opens an icon picker, and add more aliases here (enabled="false").
+        -->
+        <activity-alias
+            android:name=".IconDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
     </application>
 
 </manifest>

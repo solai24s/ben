@@ -156,3 +156,8 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] Auto-Open Keyboard off: + opens the search card without the keyboard (tap the pill to type). Editing the address (^ → address) still opens it.
 - [ ] Allow Translate off: the page menu has no Translate row; on: it's back. (Checked on the phone.)
 - [ ] Export Data shares "Title — URL" lines; Ben Version shows "1.25 (125)".
+
+## Phase 9, step 10: hidden Change App Icon (v1.26)
+- [ ] Nothing visible changes: Ben's icon and name in the app drawer are the same. (Checked: the launcher opens Ben via the new entry.)
+- [ ] If Ben's home-screen shortcut disappeared after this update, add it again from the app drawer (one-time).
+- [ ] Links from other apps still open in the same Ben (no second copy in Recents).

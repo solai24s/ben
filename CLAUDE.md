@@ -51,18 +51,21 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Updating GeckoView: change `geckoview` in `libs.versions.toml`. The newest stable version is listed at `https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml`.
 
 ## Current status
-- **Phase 8 built** (Site Settings + blocking). Version **1.10**. Ad blocking, the per-site switches and Force Dark (white site darkened, dark site left alone, switch off restores colours) are all verified on the phone. **Phase 9 in progress** (SPEC_PART2 §9). Phase 10 waits for the owner.
+- **Phase 9 built** (settings, archive, languages, search engines, clear data, default browser, downloads). Version **1.26**. Phase 10 waits for the owner's go.
+- **Change App Icon is implemented but hidden.** To enable, add a row in App Settings → Defaults that opens an icon picker (`settings/AppIconManager`, aliases in AndroidManifest.xml).
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
 - Code layout:
-  - `engine/`: GeckoEngine (the one runtime), BenHelper (built-in web extension in `assets/extensions/ben-helper`: per-site CSS zoom over native messaging), Favicons, TabThumbnails (WebP files in `filesDir/thumbnails`), GeckoResults (`await`).
-  - `browser/`: TabManager (owns all tabs, saves/restores them, max 4 awake sessions), BrowserTab (one GeckoSession + `StateFlow<PageState>`, can sleep/wake), BrowserViewModel, UrlInput.
-  - `data/`: Room BenDatabase v3 with history, tabs, archive and pins. SitePrefs is DataStore with per-host zoom and desktop mode, held in memory.
+  - `engine/`: GeckoEngine (the one runtime; applies global tracker blocking + languages), BenHelper (built-in web extension in `assets/extensions/ben-helper`: per-site CSS zoom + force dark over native messaging), UBlock (bridge sync), Downloads (MediaStore), Favicons, TabThumbnails (WebP files in `filesDir/thumbnails`), GeckoResults (`await`).
+  - `browser/`: TabManager (owns all tabs, saves/restores them, max 4 awake sessions, auto-archive, links from other apps), BrowserTab (one GeckoSession + `StateFlow<PageState>`, can sleep/wake), BrowserViewModel, UrlInput, ExternalApps (app links, tel:/intent:).
+  - `data/`: Room BenDatabase v3 with history, tabs, archive and pins. SitePrefs is DataStore with per-host zoom, desktop mode and Site Settings values (only sites the user changed; others follow the global switches), held in memory. `data/settings/`: AppPrefs (DataStore "app_settings", in memory), AppSettings, SearchEngine, ArchiveAfter, Languages.
+  - `settings/`: SettingsViewModel, AppIconManager (hidden). `ui/settings/`: SettingsHost (screen stack + transitions, snackbar), SettingsScaffold (LargeTopAppBar), SettingsRows, ConfirmDialog, DangerPill, one file per screen.
   - `search/`, `ui/search/`: the search card (SearchCardList is one LazyVerticalGrid holding the Pinned tiles, History and suggestions; PinTile).
   - `ui/switcher/`: TabSwitcher, TabCard, ClearAllButton.
   - `ui/menu/`: PageMenu (card, swipe-down close), NavPill, ActionTiles, MenuRows, FindPill.
   - `ui/browser/`: BrowserScreen, BottomBar, TabStack, GeckoPage, LoadingBar, EasterEggPage.
   - `ui/common/`: Scrim, BenGradient, BenMark, Haptics.
-- Placeholders to replace: the Site Settings row shows a toast (Phase 8), `BenMark` (placeholder "B", final art Phase 10), the gear (shows a toast until App Settings in Phase 9), icons in `res/drawable/ic_*.xml` (Material Icons, swap for Material Symbols).
+- Placeholders to replace: `BenMark` (placeholder "B", final art Phase 10), the launcher icon (Android placeholder), icons in `res/drawable/ic_*.xml` (Material Icons, swap for Material Symbols).
+- uBlock's bridge (`tools/ublock/ben-bridge.js`): whenever it changes, bump `BRIDGE_REVISION` in `tools/update-ublock.sh` and the version in `assets/extensions/ublock/manifest.json` (now 1.76.6.4), or phones keep the old copy. The bridge reports each sync to logcat (tag `UBlock`). Debug builds also send the engine console to logcat.
 - Room schema JSON is exported to `app/schemas/`. Commit it. Bump the DB version and add an AutoMigration when tables change.
 
 ## Known issues
@@ -72,7 +75,13 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - The search morph is an approximation of a shared-element transform: the card grows to full screen, then fades to reveal the page.
 - Restored or sleeping tabs reload from the network when opened, so they can be blank for a few seconds. The switcher's zoom-in can reveal a blank page while that happens.
 - Favicons: GeckoView has no favicon API. Ben fetches `<site>/favicon.ico` through the engine (anonymous). Sites that only declare icons with `<link rel=icon>` get a letter badge. A more accurate fix is a small built-in extension that reads the page's icon links (Phase 6 or 10).
-- Closed tabs are written to the `archive` table, but there's no Archive screen until Phase 9.
+- Block Trackers off globally turns Firefox tracking protection off engine-wide; a site switched ON then uses GeckoView's per-tab `useTrackingProtection`. Not verified on the phone, and it may cover trackers only (not fingerprinting/cryptomining).
+- A site switched back ON for Block Ads while it's off globally gets network + element blocking, but not uBlock's script-injection rules (they read uBlock's own trusted list directly).
+- Pages loaded in the first second of app start can load before uBlock has Ben's settings (uBlock's defaults apply: block everything).
+- Clear Cookies and Site Data clears cookies, DOM storage and site logins (not permissions, which hold the per-site tracker exceptions). Not run on the phone (it would sign the owner out); check ads are still blocked afterwards.
+- Downloads show toasts ("Downloading…", "Saved … to Downloads"), not a notification (that would need the notification permission).
+- Auto-archive when Ben returns from the background uses the same code as at start-up but wasn't tested on the phone.
+- Step 10 moved the launcher entry to an activity-alias (`.IconDefault`): the home-screen shortcut may have disappeared once; re-add it from the app drawer.
 
 ## Decisions log
 - 2026-11-21: Packaged only `arm64-v8a` to keep the APK size down.
@@ -104,3 +113,15 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-21: Phase 8: `androidResources.ignoreAssetsPattern` drops the default `<dir>_*` rule, because AAPT otherwise strips uBO's `_locales` and uBO refuses to load.
 - 2026-11-21: Phase 8: Block Trackers is Firefox "Standard" ETP (DEFAULT + STP + cryptomining + fingerprinting, total cookie protection). Per-site off = `StorageController.setPermission(PERMISSION_TRACKING, VALUE_ALLOW)`.
 - 2026-11-21: Phase 8: Force Dark (helper v1.2) uses a CSS invert filter on html, with images re-inverted. It only applies in phone dark mode and skips pages that are already dark (re-checked on load and on html/body theme changes). Bump the helper manifest version whenever content.js changes, or phones keep the old copy.
+- 2026-11-21: Phase 9: built as one settings layer over the browser (SettingsHost with its own screen stack; no Navigation library). Steps 1–2 shipped together (step 1 has nothing visible on its own).
+- 2026-11-21: Phase 9: Site Settings switches are stored per site only once flipped there; otherwise they follow Global Site Settings. Phase 8's saved "off" values carry over.
+- 2026-11-21: Phase 9: uBlock bridge v2 takes the whole state (global + per-site) and mirrors it into uBlock's trusted list (`/^https?:\/\//` = everything when Block Ads is off globally) and the `no-cosmetic-filtering` switch (`*` = global), then flushes uBlock's caches. A site's own ON wins via a wrapped `trustedSites.isTrusted`.
+- 2026-11-21: Phase 9: suggestions per engine (OpenSearch JSON): Google, Bing (www.bing.com/osjson.aspx; api.bing.com returns nothing), DuckDuckGo, Ecosia, Kagi; Perplexity has none. Engine icons are the sites' favicons. Google gets `hl=`, Bing `setlang=` with the primary language.
+- 2026-11-21: Phase 9: "last used" now also updates when leaving a tab or the app. At start-up every tab past the limit is archived; on return from background the current tab is kept.
+- 2026-11-21: Phase 9: [CONFIRM] Languages: long-press a language to remove it (with a confirm dialog), instead of swipe. Default list = the phone's languages.
+- 2026-11-21: Phase 9: Clear Browsing Data switches reset to all-ON each time (not remembered).
+- 2026-11-21: Phase 9: [CONFIRM] Always Open App Links applies to tapped links that leave the current site; typed addresses and same-site links stay in Ben. tel:/mailto:/intent:/market: always go to their apps (intent: falls back to its browser_fallback_url).
+- 2026-11-21: Phase 9: [CONFIRM] Auto-Open Keyboard applies to + (new search); editing the current address always opens the keyboard.
+- 2026-11-21: Phase 9: downloads (not in SPEC_PART2 but needed for the Downloads row) are saved from the engine's own response into MediaStore Downloads, so signed-in downloads work. A tab opened only for a download or an app link closes itself.
+- 2026-11-21: Phase 9: Set Ben as Default Browser uses RoleManager; if Android answers instantly (dialog suppressed after earlier declines) it opens the default-apps settings page instead.
+- 2026-11-21: Phase 9: Change App Icon: launcher entry is now the `.IconDefault` activity-alias; MainActivity keeps the web-link filters and is `singleTask`.

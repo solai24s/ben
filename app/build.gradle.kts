@@ -18,7 +18,7 @@ android {
         minSdk = 31
         targetSdk = 37
         // Bump `revision` for every build installed on the phone: 1 → "1.01", 2 → "1.02", …
-        val revision = 25
+        val revision = 26
         versionCode = 100 + revision
         versionName = "1.%02d".format(revision)
 
