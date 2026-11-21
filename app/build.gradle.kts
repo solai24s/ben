@@ -6,7 +6,10 @@ plugins {
 android {
     namespace = "com.example.ben"
     compileSdk {
-        version = release(37)
+        // GeckoView 160 requires compiling against API 37.2 (a minor SDK release).
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
 
     defaultConfig {
@@ -17,6 +20,12 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // GeckoView ships its engine (~150 MB) for 4 CPU types. Real phones are arm64,
+        // so only that one is packaged. To test on a PC emulator, add "x86_64" here.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     buildTypes {
@@ -45,6 +54,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.geckoview)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

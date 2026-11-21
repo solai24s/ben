@@ -13,3 +13,11 @@
 .externalNativeBuild
 .cxx
 local.properties
+# Kotlin compiler cache
+.kotlin/
+# Built app files (huge with GeckoView, never commit)
+*.apk
+*.aab
+# Signing keys and secrets
+*.jks
+*.keystore
