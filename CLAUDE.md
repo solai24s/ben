@@ -9,6 +9,10 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Work in phases (SPEC §14). For each phase: give a short plan first, then build it, **install it on the owner's phone** (`.\gradlew.bat installDebug`, phone on USB), add a short "what to test" list for the phase to `TESTING.md`, **commit**, and summarise what changed and what to test.
 - **Version:** every build installed on the phone bumps `revision` in `app/build.gradle.kts` (versionName `1.xx`: 1 → 1.01, 2 → 1.02, …). Mention the version in the summary.
 - **Installing:** run `tools/install-on-phone.sh` (Git Bash). It runs installDebug and taps the phone's "Continue installation" prompt. The owner has allowed automating the phone over adb (taps, swipes, screenshots) for installing and testing. Check Ben is in the foreground before sending input, because the owner may be using the phone.
+  - In Git Bash, adb is at `/c/Users/mails/AppData/Local/Android/Sdk/platform-tools/adb.exe` (not on PATH; the script's own lookup fails, so put that folder on PATH when running it). Use `-s 3C15CA0077W00000` (an unauthorized emulator is also listed) and `MSYS_NO_PATHCONV=1`.
+- **Comparing with Arc:** the owner keeps Arc Search on the phone as the reference. When they say "look here", take an adb screenshot (`exec-out screencap -p`) and measure it. Phone: 1272x2800 px, 560 dpi, so **3.5 px = 1 dp**. Crop with PowerShell System.Drawing to zoom in (no Python PIL on this PC).
+- **Feedback loop now:** the owner reports one thing at a time; fix it, install (bump `revision`), add a few lines to `TESTING.md`, commit, and summarise briefly. Keep going until they move on.
+- **Writing multi-line Python edits:** Git Bash heredocs choke on some non-ASCII text, so write the script to the scratchpad with the Write tool and run it with `python -I`.
 - **Don't start the next phase until the owner says go.**
 - Ask only about choices that are hard to undo. Otherwise pick the sensible default and note it.
 - **[CONFIRM]** items in the spec: build the stated default, keep it easy to change, and list it in the summary.
@@ -53,7 +57,8 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 
 ## Current status
 - **Phase 9 built** (settings, archive, languages, search engines, clear data, default browser, downloads).
-- **Chapter 2 fixes built** (`fix_spec.md`, feedback after Phases 0-9). Version **1.27**, not yet checked on the phone. Phase 10 (SPEC_PART2 §10) comes after and waits for the owner's go.
+- **Chapter 2 fixes built** (`fix_spec.md`, feedback after Phases 0-9), then the owner's follow-up tweaks to the search card, micro tab and macro tab (see the 2026-11-22 decisions). Version **1.41**. Phase 10 (SPEC_PART2 §10) comes after and waits for the owner's go.
+- **Macro tab (tab switcher) work in progress.** The owner's status of its activities: entering and opening a tab work well now (zoom shows the whole page, top strip is part of the card); browsing hangs occasionally when swiping fast (needs optimisation; not investigated yet); **closing tabs needs a lot of work** (the owner calls it something major; get their description first); Clear All / New tab / Settings are fine. Also open: restored tabs titled "New tab" (Known issues).
 - **Change App Icon is implemented but hidden.** To enable, add a row in App Settings → Defaults that opens an icon picker (`settings/AppIconManager`, aliases in AndroidManifest.xml).
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
 - Code layout:
