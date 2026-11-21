@@ -76,6 +76,7 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - The very first launch after installing Ben waits ~20s on the first page while the helper extension installs. Later launches are normal (~1s).
 - Translate uses Firefox's on-device engine. The first translation of a language downloads its model from Mozilla (one-time).
 - The search morph is an approximation of a shared-element transform: the card grows to full screen, then fades to reveal the page.
+- After a restart, a restored tab that hasn't been opened yet is titled "New tab" in the switcher (its page state is empty until it wakes), though its picture is right.
 - Restored or sleeping tabs reload from the network when opened, so they can be blank for a few seconds. The switcher's zoom-in can reveal a blank page while that happens.
 - Favicons: GeckoView has no favicon API. Ben fetches `<site>/favicon.ico` through the engine (anonymous). Sites that only declare icons with `<link rel=icon>` get a letter badge. A more accurate fix is a small built-in extension that reads the page's icon links (Phase 6 or 10).
 - Block Trackers off globally turns Firefox tracking protection off engine-wide; a site switched ON then uses GeckoView's per-tab `useTrackingProtection`. Not verified on the phone, and it may cover trackers only (not fingerprinting/cryptomining).
@@ -144,4 +145,5 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-22: Easter egg page: the mark is in the exact centre (the 48dp drop from SPEC §4.2 removed at the owner's request).
 - 2026-11-22: Pinned is a sideways LazyRow (like Arc) inside the search list (now a LazyColumn): starts at the pill edge, bleeds to the screen edge, tile width = (row width - 16dp - 3 gaps) / 3.4, gaps 8dp, corners 16dp (measured on Arc: ~8dp gaps, ~16dp corners, 90dp tiles).
 - 2026-11-22: Switcher: the pager clipped the zooming card to its own area (everything below the TEMTL / above the title was cut during the zoom). The zooming card (entering until progress = 1; opening a tab after any scroll-to-page) is now drawn in the same overlay as the swiped card, with its pager copy hidden. The top strip fades from the page colour (alpha 1 - progress) inside the switcher.
+- 2026-11-22: Switcher cards stand for the whole tab: top strip + page (tabBounds = pageBounds stretched up to y = 0). TabCard draws a band (strip height / tab height) in PageState.topColor, else the thumbnail's top-centre pixel (sleeping tabs), else surfaceContainer. The 1.39 strip fade was removed.
 - 2026-11-21: Chapter 2: the pin-removal fade-up after tapping ✕ is kept (SPEC §6); only the wiggle is gone.

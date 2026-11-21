@@ -238,3 +238,7 @@ Not tried on the phone yet: everything below needs your eyes.
 - [ ] Tap a card (or Back): it grows back to full screen showing the whole page throughout, then becomes the live page with no visible jump.
 - [ ] The top strip fades from the page's colour to the green background as the card shrinks, and back as a tab opens (no sudden flash).
 - [ ] Swipe-to-close still works as before (flies off the top, neighbour slides in).
+
+## Top strip is part of the tab card (v1.40–1.41)
+- [ ] Tap the tab stack: the strip at the top shrinks with the page as part of the card (a band on top of the card in the page's top colour). Nothing fades in or out at the top. Same when a tab opens again.
+- [ ] In the carousel every card has the band on top: the page's colour, also for tabs that are asleep (taken from the top of their picture). A new tab's band is Ben's background.

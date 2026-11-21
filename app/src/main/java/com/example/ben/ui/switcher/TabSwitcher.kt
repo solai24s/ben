@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,8 +36,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -52,7 +49,6 @@ import com.example.ben.browser.BrowserTab
 import com.example.ben.engine.TabThumbnails
 import com.example.ben.ui.common.BenGradient
 import com.example.ben.ui.common.rememberHaptics
-import com.example.ben.ui.common.topStripInsets
 import com.example.ben.ui.theme.BenShapes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -78,7 +74,8 @@ import kotlin.math.sqrt
  * - "Clear All Tabs" appears after the first close; it sends every card flying up.
  *
  * @param progress shared with the bottom bar: 0 = page full screen, 1 = carousel.
- * @param pageBounds where the page sits on screen (the zoom starts/ends there).
+ * @param pageBounds where the page sits on screen. The card stands for the page plus the top
+ *   strip above it (the whole screen down to the page's bottom); the zoom starts/ends there.
  */
 @Composable
 fun TabSwitcher(
@@ -93,7 +90,6 @@ fun TabSwitcher(
     onCloseTab: (String) -> Unit,
     onClearAll: () -> Unit,
     onClosed: () -> Unit,
-    topStripColor: () -> Color = { Color.Transparent },
 ) {
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
@@ -156,19 +152,14 @@ fun TabSwitcher(
     ) {
         // Fully opaque from the first frame: the zooming card is the only picture of the page.
         BenGradient(Modifier.fillMaxSize())
-        // The top strip keeps the page's colour while the page fills the screen, and fades to
-        // the gradient as the card shrinks (and back as a tab opens), so it never flashes.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsTopHeight(topStripInsets())
-                .drawBehind { drawRect(topStripColor(), alpha = 1f - progress.value) },
-        )
 
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         // Cards have the page's shape, so the zoom is a clean scale.
-        val aspect = pageBounds?.let { it.height / it.width } ?: (maxHeight / maxWidth)
+        // The tab as it fills the screen: the top strip plus the page under it.
+        val tabBounds = pageBounds?.let { Rect(it.left, 0f, it.right, it.bottom) }
+        val stripFraction = pageBounds?.let { if (it.bottom > 0f) it.top / it.bottom else 0f } ?: 0f
+        val aspect = tabBounds?.let { it.height / it.width } ?: (maxHeight / maxWidth)
         val available = maxHeight - top - bottom - bottomBarHeight - TitleArea - ClearAllArea - 24.dp
         val cardWidth = minOf(maxWidth * 0.66f, available / aspect).coerceAtLeast(MinCardWidth)
         val cardHeight = cardWidth * aspect
@@ -244,7 +235,7 @@ fun TabSwitcher(
         fun GraphicsLayerScope.zoom(isFocus: Boolean) {
             val p = progress.value
             val card = focusBounds
-            val page = pageBounds
+            val page = tabBounds
             if (isFocus && card != null && page != null && card.width > 0f) {
                 scaleX = lerp(page.width / card.width, 1f, p)
                 scaleY = lerp(page.height / card.height, 1f, p)
@@ -287,6 +278,7 @@ fun TabSwitcher(
                     chromeAlpha = { progress.value },
                     cardLayer = { zoom(isFocus) },
                     onCardPositioned = { if (isFocus) focusBounds = it },
+                    topBandFraction = stripFraction,
                     flyAway = clearing,
                     flyDelayMs = minOf(abs(index - pager.currentPage), 2) * STAGGER_MS,
                     interactive = ready && !exiting && !clearing && !flying,
@@ -337,6 +329,7 @@ fun TabSwitcher(
                 chromeAlpha = { progress.value },
                 cardLayer = { zoom(isFocus = true) },
                 onCardPositioned = {},
+                topBandFraction = stripFraction,
                 flyAway = false,
                 flyDelayMs = 0,
                 interactive = false,

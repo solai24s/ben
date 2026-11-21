@@ -29,8 +29,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -58,6 +60,9 @@ import kotlinx.coroutines.delay
  * @param chromeAlpha opacity of the title row (fades in with the switcher).
  * @param swipeEnabled only the centred card can be swiped away.
  * @param flyAway true when Clear All Tabs sends every card up (after [flyDelayMs]).
+ * @param topBandFraction how much of the card's height is the top strip (where the hidden
+ *   status bar would be), drawn in the page's top colour, so the card is the whole screen and
+ *   the strip zooms with it.
  */
 @Composable
 fun TabCard(
@@ -79,6 +84,7 @@ fun TabCard(
     onSwipeEnd: suspend (velocity: Float) -> Unit,
     modifier: Modifier = Modifier,
     swipeOffset: () -> Float = { 0f },
+    topBandFraction: Float = 0f,
 ) {
     val page by tab.state.collectAsState()
     val version = thumbnails.versions.collectAsState().value[tab.id]
@@ -138,21 +144,47 @@ fun TabCard(
                     onDragStarted = { onSwipeStart() },
                     onDragStopped = { velocity -> onSwipeEnd(velocity) },
                 ),
-            contentAlignment = Alignment.Center,
         ) {
-            val bitmap = thumbnail
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    alignment = Alignment.TopCenter,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                SiteIcon(url = page.url, modifier = Modifier.size(48.dp))
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (topBandFraction > 0f) {
+                    // Same colour as the strip above the live page. A tab that's asleep hasn't
+                    // reported one, so use the top edge of its page picture; else Ben's background.
+                    val pictureTop = remember(thumbnail) { thumbnail?.topEdgeColor() }
+                    val bandColor = page.topColor?.takeIf { !page.isBlank }?.let { Color(it) }
+                        ?: pictureTop
+                        ?: MaterialTheme.colorScheme.surfaceContainer
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(topBandFraction)
+                            .background(bandColor),
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f - topBandFraction),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val bitmap = thumbnail
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            alignment = Alignment.TopCenter,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        SiteIcon(url = page.url, modifier = Modifier.size(48.dp))
+                    }
+                }
             }
         }
     }
 }
 
+/** The colour in the middle of the picture's top row, or null if it can't be read. */
+private fun ImageBitmap.topEdgeColor(): Color? = runCatching {
+    Color(asAndroidBitmap().getPixel(width / 2, 0))
+}.getOrNull()

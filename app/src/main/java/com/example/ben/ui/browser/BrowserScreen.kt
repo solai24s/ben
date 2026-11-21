@@ -292,7 +292,6 @@ fun BrowserScreen(
                 onCloseTab = viewModel::closeTab,
                 onClearAll = viewModel::closeAllTabs,
                 onClosed = { switcherOpen = false },
-                topStripColor = { stripColor },
             )
         }
 
