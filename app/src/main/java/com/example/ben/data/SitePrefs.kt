@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.ben.data.settings.AppPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,9 +27,13 @@ private val Context.siteDataStore: DataStore<Preferences> by preferencesDataStor
  * Settings switches (SPEC §8.5). Saved in DataStore and held in memory, so the engine can read
  * them instantly while a page loads and a change takes effect at once (the file is written in
  * the background).
+ *
+ * A Site Settings switch only has a value for a site once the user flips it there; every other
+ * site follows Global Site Settings in [AppPrefs] (SPEC_PART2 §3).
  */
 class SitePrefs private constructor(context: Context) {
     private val store = context.applicationContext.siteDataStore
+    private val appPrefs = AppPrefs.get(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _zoom = MutableStateFlow<Map<String, Int>>(emptyMap())
@@ -40,10 +45,10 @@ class SitePrefs private constructor(context: Context) {
     /** Hosts shown as the desktop site. */
     val desktop: StateFlow<Set<String>> = _desktop.asStateFlow()
 
-    private val _switchedOff = MutableStateFlow<Map<SiteSwitch, Set<String>>>(emptyMap())
+    private val _overrides = MutableStateFlow<Map<SiteSwitch, Map<String, Boolean>>>(emptyMap())
 
-    /** For each Site Settings switch, the hosts where it's been turned off (all default ON). */
-    val switchedOff: StateFlow<Map<SiteSwitch, Set<String>>> = _switchedOff.asStateFlow()
+    /** For each Site Settings switch, the sites with their own value (host → on). */
+    val overrides: StateFlow<Map<SiteSwitch, Map<String, Boolean>>> = _overrides.asStateFlow()
 
     init {
         // A tiny file; read it once up front so the first page already gets its settings.
@@ -55,22 +60,26 @@ class SitePrefs private constructor(context: Context) {
             .filter { it.name.startsWith(DESKTOP_PREFIX) }
             .map { it.name.removePrefix(DESKTOP_PREFIX) }
             .toSet()
-        _switchedOff.value = SiteSwitch.entries.associateWith { switch ->
-            saved.keys.filter { it.name.startsWith(switch.prefix) }.map { it.name.removePrefix(switch.prefix) }.toSet()
+        // (Before Phase 9 only "off" was saved; those sites keep their "off".)
+        _overrides.value = SiteSwitch.entries.associateWith { switch ->
+            saved.mapNotNull { (key, value) ->
+                key.name.removePrefix(switch.prefix).takeIf { key.name.startsWith(switch.prefix) }?.let { it to (value as Boolean) }
+            }.toMap()
         }
     }
 
-    /** Whether a Site Settings switch is on for [host] (switches are ON unless turned off). */
+    /** Whether a Site Settings switch is on for [host]: its own value, else the global one. */
     fun isOn(switch: SiteSwitch, host: String?): Boolean =
-        host == null || host !in _switchedOff.value[switch].orEmpty()
+        host?.let { _overrides.value[switch]?.get(it) } ?: appPrefs.current.isGloballyOn(switch)
 
+    /** The site's own value for a switch, or null if it follows Global Site Settings. */
+    fun ownValue(switch: SiteSwitch, host: String): Boolean? = _overrides.value[switch]?.get(host)
+
+    /** Gives [host] its own value for a switch (it no longer follows the global one). */
     fun setOn(switch: SiteSwitch, host: String, on: Boolean) {
-        _switchedOff.update { all ->
-            val hosts = all[switch].orEmpty()
-            all + (switch to if (on) hosts - host else hosts + host)
-        }
+        _overrides.update { all -> all + (switch to all[switch].orEmpty() + (host to on)) }
         val key = booleanPreferencesKey(switch.prefix + host)
-        scope.launch { store.edit { if (on) it.remove(key) else it[key] = false } }
+        scope.launch { store.edit { it[key] = on } }
     }
 
     fun zoomPercent(host: String?): Int = host?.let { _zoom.value[it] } ?: DEFAULT_ZOOM

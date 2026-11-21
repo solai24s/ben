@@ -1,6 +1,9 @@
 package com.example.ben.data
 
-/** The four per-site switches in Site Settings (SPEC §8.5). All default to ON. */
+/**
+ * The four per-site switches in Site Settings (SPEC §8.5). Defaults come from Global Site
+ * Settings (SPEC_PART2 §3). [prefix] is the DataStore key prefix for a site's own value.
+ */
 enum class SiteSwitch(internal val prefix: String) {
     /** Ad blocking (uBlock Origin). */
     BlockAds("noads/"),

@@ -96,3 +96,13 @@ A short checklist per phase. Install the latest build on the phone first (Claude
 - [ ] Downloads opens the phone's Downloads / Files app.
 - [ ] Export Data opens the share sheet with "Title — URL" for each open tab.
 - [ ] The three Options switches flip and stay flipped after restarting Ben (they take effect in step 9).
+
+## Phase 9, step 3: Global Site Settings (v1.16)
+- [ ] App Settings → Global Site Settings: four switches with icons, all on.
+- [ ] Turn Block Ads off there, then open/reload adblock-tester.com: ads show and the score drops (about 66).
+- [ ] On that site, ^ → Site Settings shows Block Ads off (it follows the global switch). Turn it on there: the page reloads and scores 100 again, even though Block Ads is still off globally.
+- [ ] Turn global Block Ads back on.
+- [ ] Block Cookie Banners off globally: cookie banners come back on news sites (after a reload); a site where you turned it on in Site Settings keeps hiding them.
+- [ ] Force Dark Theme off globally (phone in dark mode): white sites stay white on their next load; a site you set on in Site Settings still goes dark.
+- [ ] Block Trackers off globally, then on for one site in Site Settings: that site should still have tracker protection (hard to see; not checked on the phone yet).
+- [ ] Sites you switched off in Phase 8 are still off.

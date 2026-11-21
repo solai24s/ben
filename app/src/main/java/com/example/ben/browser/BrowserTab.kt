@@ -116,8 +116,10 @@ class BrowserTab(
     }
 
     /**
-     * Block Trackers for the current site (SPEC §8.5). Off = a Firefox tracking-protection
-     * exception for the site. Reloads the page.
+     * Block Trackers for the current site (SPEC §8.5), then reloads. Two engine controls, so
+     * the site's value works whichever way the global switch is set (SPEC_PART2 §3):
+     * - off: a Firefox tracking-protection exception for the site (matters when it's on globally);
+     * - on: tracking protection for this tab ([applyTrackingProtection]; matters when it's off globally).
      */
     fun setTrackingProtection(enabled: Boolean) {
         val host = SitePrefs.hostOf(_state.value.url) ?: return
@@ -128,6 +130,7 @@ class BrowserTab(
                 if (enabled) ContentPermission.VALUE_DENY else ContentPermission.VALUE_ALLOW,
             )
         }
+        applyTrackingProtection(session, host)
         session.reload()
     }
 
@@ -202,8 +205,9 @@ class BrowserTab(
                 _state.update { it.copy(url = url.orEmpty()) }
                 trackingPermission = perms.firstOrNull { it.permission == GeckoSession.PermissionDelegate.PERMISSION_TRACKING }
                 // Pages reached without a load request (back/forward, restored tabs) get their
-                // site's desktop setting here instead.
+                // site's settings here instead.
                 val host = SitePrefs.hostOf(url)
+                applyTrackingProtection(session, host)
                 if (host != null && sitePrefs.desktopMode(host) != session.isDesktopMode()) {
                     applyDesktopMode(session, sitePrefs.desktopMode(host))
                     session.reload()
@@ -229,6 +233,7 @@ class BrowserTab(
                 request: NavigationDelegate.LoadRequest,
             ): GeckoResult<AllowOrDeny>? {
                 val host = SitePrefs.hostOf(request.uri) ?: return null
+                applyTrackingProtection(session, host) // before the page starts loading
                 val wanted = sitePrefs.desktopMode(host)
                 if (wanted == session.isDesktopMode()) return null
                 applyDesktopMode(session, wanted)
@@ -347,6 +352,12 @@ class BrowserTab(
                 // Force Dark only applies while the phone itself is in dark mode.
                 .put("forceDark", isDarkMode() && sitePrefs.isOn(SiteSwitch.ForceDark, host)),
         )
+    }
+
+    /** Per-tab tracking protection, following the site's Block Trackers value. */
+    private fun applyTrackingProtection(session: GeckoSession, host: String?) {
+        val on = sitePrefs.isOn(SiteSwitch.BlockTrackers, host)
+        if (session.settings.useTrackingProtection != on) session.settings.useTrackingProtection = on
     }
 
     private fun GeckoSession.isDesktopMode() =

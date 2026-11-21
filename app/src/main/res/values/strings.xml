@@ -73,4 +73,5 @@
     <string name="version_value">%1$s (%2$d)</string>
     <string name="coming_soon">This screen is being built in Phase 9.</string>
     <string name="no_downloads_app">No app to show downloads</string>
+    <string name="global_site_settings_description">The default for every website. A site you change in its own Site Settings keeps its own choice.</string>
 </resources>

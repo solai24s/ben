@@ -9,6 +9,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION="${1:-1.76.6}"
+# Bump whenever tools/ublock/ben-bridge.js changes: phones only reinstall a built-in extension
+# when its version changes. The installed version is "$VERSION.$BRIDGE_REVISION".
+BRIDGE_REVISION=4
 DEST="app/src/main/assets/extensions/ublock"
 WORK="$(mktemp -d)"
 
@@ -21,7 +24,7 @@ rm -rf "$WORK/ubo/META-INF"
 find "$WORK/ubo/_locales" -mindepth 1 -maxdepth 1 -type d ! -name en -exec rm -rf {} +
 cp tools/ublock/ben-bridge.js "$WORK/ubo/js/ben-bridge.js"
 
-python - "$WORK/ubo" <<'PY'
+python - "$WORK/ubo" "$VERSION.$BRIDGE_REVISION" <<'PY'
 import json, sys, os
 root = sys.argv[1]
 # Manifest: permissions for talking to the Ben app.
@@ -30,6 +33,7 @@ manifest = json.load(open(path, encoding='utf-8'))
 for perm in ('nativeMessaging', 'geckoViewAddons'):
     if perm not in manifest['permissions']:
         manifest['permissions'].append(perm)
+manifest['version'] = sys.argv[2]
 json.dump(manifest, open(path, 'w', encoding='utf-8'), indent=2, ensure_ascii=False)
 # Background page: load the bridge after uBlock has started.
 path = os.path.join(root, 'background.html')

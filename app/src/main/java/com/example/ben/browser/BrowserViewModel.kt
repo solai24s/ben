@@ -9,6 +9,7 @@ import com.example.ben.data.BenDatabase
 import com.example.ben.data.SitePrefs
 import com.example.ben.data.SiteSwitch
 import com.example.ben.data.pins.PinEntity
+import com.example.ben.data.settings.AppPrefs
 import com.example.ben.engine.GeckoEngine
 import com.example.ben.engine.TabThumbnails
 import com.example.ben.engine.UBlock
@@ -38,6 +39,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     val thumbnails = TabThumbnails(application)
     private val database = BenDatabase.get(application)
     private val sitePrefs = SitePrefs.get(application)
+    private val appPrefs = AppPrefs.get(application)
     private val pinDao = database.pinDao()
 
     private val tabManager = TabManager(
@@ -159,7 +161,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** The current site's Site Settings switches (SPEC §8.5). */
-    val siteSettings: StateFlow<SiteSettings> = combine(page, sitePrefs.switchedOff) { page, _ ->
+    val siteSettings: StateFlow<SiteSettings> = combine(page, sitePrefs.overrides, appPrefs.settings) { page, _, _ ->
         val host = SitePrefs.hostOf(page.url)
         SiteSettings(
             host = host,
@@ -178,11 +180,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             SiteSwitch.BlockTrackers -> tab.setTrackingProtection(on)
             SiteSwitch.BlockAds, SiteSwitch.BlockCookieBanners -> {
                 sitePrefs.setOn(switch, host, on)
-                UBlock.setSite(
-                    host = host,
-                    blockAds = sitePrefs.isOn(SiteSwitch.BlockAds, host),
-                    blockCookieBanners = sitePrefs.isOn(SiteSwitch.BlockCookieBanners, host),
-                )
+                UBlock.sync()
                 tab.reload()
             }
             SiteSwitch.ForceDark -> {
