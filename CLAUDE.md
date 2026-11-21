@@ -51,7 +51,7 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Updating GeckoView: change `geckoview` in `libs.versions.toml`. The newest stable version is listed at `https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml`.
 
 ## Current status
-- **Phase 8 built** (Site Settings + blocking). Version **1.10**. Ad blocking, the per-site switches and Force Dark (white site darkened, dark site left alone, switch off restores colours) are all verified on the phone. Phases 9-10 are on hold (owner's call).
+- **Phase 8 built** (Site Settings + blocking). Version **1.10**. Ad blocking, the per-site switches and Force Dark (white site darkened, dark site left alone, switch off restores colours) are all verified on the phone. Phase 9 is not being built (owner's call, 2026-11-21). Phase 10 is on hold.
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
 - Code layout:
   - `engine/`: GeckoEngine (the one runtime), BenHelper (built-in web extension in `assets/extensions/ben-helper`: per-site CSS zoom over native messaging), Favicons, TabThumbnails (WebP files in `filesDir/thumbnails`), GeckoResults (`await`).
@@ -104,3 +104,4 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-21: Phase 8: `androidResources.ignoreAssetsPattern` drops the default `<dir>_*` rule, because AAPT otherwise strips uBO's `_locales` and uBO refuses to load.
 - 2026-11-21: Phase 8: Block Trackers is Firefox "Standard" ETP (DEFAULT + STP + cryptomining + fingerprinting, total cookie protection). Per-site off = `StorageController.setPermission(PERMISSION_TRACKING, VALUE_ALLOW)`.
 - 2026-11-21: Phase 8: Force Dark (helper v1.2) uses a CSS invert filter on html, with images re-inverted. It only applies in phone dark mode and skips pages that are already dark (re-checked on load and on html/body theme changes). Bump the helper manifest version whenever content.js changes, or phones keep the old copy.
+- 2026-11-21: Owner decided not to build Phase 9 (App Settings, Archive, Clear Browsing Data, Downloads, Export, languages, search engines, default browser). The gear keeps its placeholder toast, closed tabs still go to the `archive` table with no screen, and Ben still can't open links from other apps.
