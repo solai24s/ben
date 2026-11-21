@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,7 +69,7 @@ fun SearchCardList(
         columns = GridCells.Fixed(Columns),
         modifier = modifier,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topPadding + 8.dp, bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(TileGap),
         overscrollEffect = null,
     ) {
         if (showSuggestions) {
@@ -108,7 +109,7 @@ fun SearchCardList(
                         onRemovePin(pin.url)
                     },
                     modifier = Modifier
-                        .padding(bottom = 10.dp)
+                        .padding(bottom = TileGap)
                         .then(reflowing()),
                 )
             }
@@ -123,7 +124,7 @@ fun SearchCardList(
                     text = stringResource(R.string.history_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+                    modifier = Modifier.padding(vertical = 12.dp),
                 )
             }
         }
@@ -155,7 +156,7 @@ private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+        modifier = modifier.padding(vertical = 8.dp),
     )
 }
 
@@ -169,9 +170,12 @@ private fun SearchRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            // The pressed highlight reaches a little past the content on both sides, so the
+            // icon itself can line up with the pill's left edge.
+            .bleed(RowBleed)
             .clip(BenShapes.rowShape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 10.dp),
+            .padding(horizontal = RowBleed, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -188,12 +192,12 @@ private fun SearchRow(
 
 /** A favicon in a History or suggestion row: no backing, rounded corners (fix spec §4). */
 @Composable
-private fun ListFavicon(url: String) = SiteIcon(url = url, iconSize = 24.dp, backing = false)
+private fun ListFavicon(url: String) = SiteIcon(url = url, size = 24.dp, iconSize = 24.dp, backing = false)
 
 /** Icon for search suggestions. SPEC asks for Google's "G"; a search glass for now. */
 @Composable
 private fun SearchIcon() {
-    Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
         Icon(
             painter = painterResource(R.drawable.ic_search),
             contentDescription = null,
@@ -207,4 +211,19 @@ private fun Suggestion.key(): String = when (this) {
     is Suggestion.Search -> "search:$query"
 }
 
+/** Widens an element by [amount] on each side, past its parent's padding. */
+private fun Modifier.bleed(amount: Dp): Modifier = layout { measurable, constraints ->
+    val extra = (amount * 2).roundToPx()
+    val placeable = measurable.measure(
+        constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra),
+    )
+    layout(placeable.width - extra, placeable.height) { placeable.place(-extra / 2, 0) }
+}
+
 private const val Columns = 3
+
+/** Space between pinned tiles, across and down (sets the tiles' size, about 90dp like Arc). */
+private val TileGap = 28.dp
+
+/** How far a row's pressed highlight reaches past its content. */
+private val RowBleed = 8.dp

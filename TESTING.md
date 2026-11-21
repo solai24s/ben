@@ -188,3 +188,9 @@ Not tried on the phone yet: everything below needs your eyes.
 ## Chapter 2 tweak (v1.29), favicon sizes measured against Arc
 - [ ] Pinned tiles: the favicon is small (20dp, like Arc's ~22dp), not the big icon from 1.27/1.28.
 - [ ] History rows: favicons are 24dp again (the same as Arc's).
+
+## Search card layout like Arc (v1.30)
+- [ ] The "Pinned" and "History" labels, the pinned tiles, the History favicons and suggestion icons all start exactly at the search pill's left edge. The pill itself is unchanged.
+- [ ] Pinned tiles are square and smaller (about Arc's size), with even gaps between them.
+- [ ] History rows are a little further apart (56dp, like Arc). Pressing a row highlights a rounded area slightly wider than the row's content.
+- [ ] Long-press a pin: the circled ✕ still fits in the smaller tile.

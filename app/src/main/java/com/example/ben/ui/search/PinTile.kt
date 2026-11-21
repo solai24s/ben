@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -60,7 +60,7 @@ fun PinTile(
 
     Box(
         modifier = modifier
-            .height(TileHeight)
+            .aspectRatio(1f)
             .graphicsLayer {
                 alpha = 1f - leaving.value
                 translationY = -leaving.value * 32.dp.toPx()
@@ -113,7 +113,7 @@ fun PinTile(
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                SiteIcon(url = pin.url, size = 40.dp, iconSize = 20.dp, backing = false)
+                SiteIcon(url = pin.url, size = 20.dp, iconSize = 20.dp, backing = false)
                 Text(
                     text = pin.title,
                     style = MaterialTheme.typography.labelMedium,
@@ -126,5 +126,3 @@ fun PinTile(
         }
     }
 }
-
-private val TileHeight = 110.dp

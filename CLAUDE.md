@@ -134,4 +134,5 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-21: Chapter 2: HorizontalPager clips its items ~15dp above itself (clipScrollableContainer), which cut off swiped cards. The swiped card is now hidden in the pager and drawn as an overlay above it. Fly-off keeps the release speed and accelerates (v*t + a*t^2/2), min 1200dp/s, 6000dp/s^2; release slower than 120dp/s upward springs back. Tab removed only once off screen.
 - 2026-11-21: Chapter 2: favicons lose their grey backing only in the search card (History, suggestions, pins); the switcher and Archive keep theirs (not listed in the fix spec).
 - 2026-11-22: Favicon sizes matched to Arc (measured on the phone, 560dpi): History rows 24dp, Pinned tiles 20dp (owner asked for 20; Arc measures ~22dp).
+- 2026-11-22: Search card measured against Arc: labels, tiles and History favicons start at the pill's left edge (16dp); row highlight bleeds 8dp past the content. Pinned tiles square with 28dp gaps (~92dp on the phone; Arc ~90dp). History rows 56dp.
 - 2026-11-21: Chapter 2: the pin-removal fade-up after tapping ✕ is kept (SPEC §6); only the wiggle is gone.
