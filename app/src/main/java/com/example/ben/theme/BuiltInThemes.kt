@@ -37,6 +37,13 @@ val BuiltInThemes: List<ThemeFamily> = listOf(
         light = variant(0xF6F2FF, 0xFFFFFF, 0x241B3A, 0x6E6490, 0xE2D9F5, 0x7C4DFF, dark = false),
         dark = variant(0x1B1726, 0x2A2340, 0xEEE9FA, 0xA298C0, 0x3B3258, 0xB39DFF, dark = true),
     ),
+    // Owner (2026-11-22): all neutral (blacks, greys, white), even the accent. Only danger
+    // stays red, so delete/clear warnings still read as warnings.
+    family(
+        "mono", "Mono",
+        light = variant(0xF2F2F2, 0xFFFFFF, 0x111111, 0x616161, 0xDDDDDD, 0x3A3A3A, dark = false),
+        dark = variant(0x121212, 0x1E1E1E, 0xF5F5F5, 0xA0A0A0, 0x2E2E2E, 0xD4D4D4, dark = true),
+    ),
 )
 
 /** The family Ben falls back to when the selected custom theme is deleted (spec_custom §10.3). */

@@ -435,3 +435,7 @@ Owner: no "+" circle and no long-press menu; v1.69's T2 list above no longer app
 - [ ] Customisation shows exactly 7 circles (Dynamic + 6 built-ins), no "+".
 - [ ] Long-pressing a circle does nothing special (no menu).
 - [ ] Dynamic (first circle) follows the wallpaper: change the phone's wallpaper (and let Android pick colours from it), come back to Ben: the Dynamic circle and, if Dynamic is selected, all of Ben show the new colours.
+
+## Themes: Mono (v1.71)
+- [ ] An 8th circle, Mono, sits last (two full rows of 4). It's grey in every part.
+- [ ] Pick Mono: all of Ben turns black/grey/white (dark) or white/grey/near-black (light), including switches, the selected Mode segment, the loading bar, the switcher background and the empty page's mark. Only delete/clear warnings stay red.
