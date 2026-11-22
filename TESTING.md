@@ -354,3 +354,10 @@ Open 3+ tabs first.
 - [ ] Search card open: start the back swipe slowly from the screen edge: the card shrinks a little toward its bottom; let go: it closes. Start again and swipe back the other way (cancel): it grows back to full size.
 - [ ] Page menu: the same. From Site Settings, a back swipe returns to the menu (the card grows back).
 - [ ] Back still works everywhere else (the page's history, the switcher, App Settings).
+
+## Bar swipe and long-press fixes (v1.56)
+- [ ] With 4+ tabs: swipe the bar left a few times, then right a few times: you walk through the tabs in the switcher's order, both ways (no flipping between two tabs).
+- [ ] On the last tab in a direction: the bar follows your finger a little (with resistance) and springs back; nothing changes tab.
+- [ ] After changing tab some other way (switcher, new tab), the bar swipe starts again from the most recent order.
+- [ ] Long-press a link: a short vibration, and the menu opens right where your finger is, with rounder corners.
+- [ ] Long-press a plain image (not a link): the menu shows only Download image.

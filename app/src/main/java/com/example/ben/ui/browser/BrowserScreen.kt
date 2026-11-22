@@ -1,5 +1,9 @@
 package com.example.ben.ui.browser
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalConfiguration
 import com.example.ben.ui.theme.BenMotion
@@ -122,6 +126,8 @@ fun BrowserScreen(
     var geckoView by remember { mutableStateOf<GeckoView?>(null) }
     // Swiping the bottom bar sideways changes tab (Arc).
     val barSwipe = rememberBarSwipe()
+    // Where the finger last went down on the page (the long-press menu opens there).
+    var lastTouch by remember { mutableStateOf<Offset?>(null) }
     var pageBounds by remember { mutableStateOf<Rect?>(null) }
     var settingsStack by rememberSaveable { mutableStateOf(emptyList<SettingsScreen>()) }
 
@@ -287,7 +293,16 @@ fun BrowserScreen(
                 // card's keyboard: the page shouldn't jump behind the card).
                 .then(if (overlayOpen || homeLike) Modifier else Modifier.imePadding())
                 .padding(bottom = if (pageAboveBar) with(LocalDensity.current) { barHeightPx.toDp() } else 0.dp)
-                .onGloballyPositioned { pageBounds = Rect(it.positionInRoot(), it.size.toSize()) },
+                .onGloballyPositioned { pageBounds = Rect(it.positionInRoot(), it.size.toSize()) }
+                // Watch (without taking) where fingers go down on the page.
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            event.changes.firstOrNull { it.pressed && !it.previousPressed }?.let { lastTouch = it.position }
+                        }
+                    }
+                },
         ) {
             activeTab?.let { tab ->
                 GeckoPage(
@@ -304,6 +319,7 @@ fun BrowserScreen(
                 LinkMenuOverlay(
                     menu = linkMenu,
                     geckoView = geckoView,
+                    touch = { lastTouch },
                     onOpenInNewTab = viewModel::openLinkInBackground,
                     onDownloadImage = viewModel::downloadImage,
                     onDismiss = tab::dismissLinkMenu,
@@ -352,6 +368,8 @@ fun BrowserScreen(
                     onOpenSettings = ::openSettings,
                     modifier = Modifier
                         .onSizeChanged { barHeightPx = it.height }
+                        // No tab on that side: the bar itself moves and springs back.
+                        .graphicsLayer { translationX = barSwipe.edge.value }
                         .barSwipe(
                             swipe = barSwipe,
                             enabled = activeTab != null && !homeLike && !overlayOpen && barVisible,

@@ -53,8 +53,11 @@ import kotlin.math.abs
  *   drag). The neighbour's picture slides over it at 95% size with 22dp corners; from halfway it
  *   grows to full size and square.
  * - Release: if the flick would carry past 30% of the width, the swipe finishes (Arc's spring)
- *   and that tab opens; else it springs back. The opened tab becomes the most recent, so two
- *   quick swipes the same way flip between the two latest tabs (Arc does the same).
+ *   and that tab opens; else it springs back.
+ * - Unlike Arc (owner, 2026-11-22): the order is kept while you keep swiping the bar, so left
+ *   and right walk through the tabs instead of flipping between the two latest. It's taken
+ *   afresh (most recent first) once the tab was changed some other way (switcher, new tab…).
+ * - No tab on that side: the bar follows the finger with resistance and springs back.
  */
 
 /** The bar swipe's state. One per browser screen. */
@@ -63,9 +66,18 @@ class BarSwipe(private val decay: DecayAnimationSpec<Float>, private val scope: 
     /** -1..1 (see above). */
     val progress = Animatable(0f)
 
-    /** The tabs, most recent first, when this swipe started; null between swipes. */
+    /** The bar's own sideways pull when there's no tab on that side (px), springing back. */
+    val edge = Animatable(0f)
+
+    /** The tabs in swipe order (most recent first when taken), kept across bar swipes. */
     private var order: List<BrowserTab>? = null
     private var current: String? = null
+
+    /** The tab the last bar swipe opened: if it's still the current one, keep [order]. */
+    private var openedBySwipe: String? = null
+
+    /** The finger's travel in this swipe (px). */
+    private var travel = 0f
 
     /** True from the moment a finished swipe is let go until the new page shows. */
     var busy by mutableStateOf(false)
@@ -85,23 +97,28 @@ class BarSwipe(private val decay: DecayAnimationSpec<Float>, private val scope: 
 
     fun start(tabs: List<BrowserTab>, activeId: String?) {
         if (busy) return
-        val active = tabs.filter { it.id == activeId }
-        order = active + (tabs - active.toSet()).sortedByDescending { it.lastUsed.value }
+        travel = 0f
+        val kept = order
+        val sameTabs = kept != null && kept.size == tabs.size && kept.map { it.id }.toSet() == tabs.map { it.id }.toSet()
+        if (!(sameTabs && activeId != null && activeId == openedBySwipe)) {
+            val active = tabs.filter { it.id == activeId }
+            order = active + (tabs - active.toSet()).sortedByDescending { it.lastUsed.value }
+        }
         current = activeId
     }
 
     fun drag(deltaPx: Float, width: Float) {
         if (busy || order == null || width <= 0f) return
-        var next = (progress.value + deltaPx / width).coerceIn(-1f, 1f)
-        // No tab on that side: stay put.
-        if (next > 0f && neighbour(right = true) == null) next = 0f
-        if (next < 0f && neighbour(right = false) == null) next = 0f
-        incoming = when {
-            next > 0f -> neighbour(right = true)
-            next < 0f -> neighbour(right = false)
-            else -> null
+        travel += deltaPx
+        val tab = if (travel == 0f) null else neighbour(right = travel > 0f)
+        incoming = tab
+        val next = if (tab == null) 0f else (travel / width).coerceIn(-1f, 1f)
+        // Nothing on that side: the bar moves with resistance instead.
+        val pull = if (tab == null) travel * EdgeResistance else 0f
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            progress.snapTo(next)
+            edge.snapTo(pull)
         }
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { progress.snapTo(next) }
     }
 
     /**
@@ -119,15 +136,16 @@ class BarSwipe(private val decay: DecayAnimationSpec<Float>, private val scope: 
         }
         val tab = incoming
         busy = true
+        scope.launch { edge.animateTo(0f, BenMotion.arc()) }
         scope.launch {
             progress.animateTo(target, BenMotion.arc())
             if (target != 0f && tab != null) {
+                openedBySwipe = tab.id
                 onSwitch(tab.id)
                 awaitShown()
             }
             progress.snapTo(0f)
             incoming = null
-            order = null
             busy = false
         }
     }
@@ -207,6 +225,9 @@ fun BarSwipeOverlay(swipe: BarSwipe, thumbnails: TabThumbnails) {
         )
     }
 }
+
+/** With no tab on that side, the bar moves this share of the finger's travel. */
+private const val EdgeResistance = 0.3f
 
 /** A swipe finishes if the flick would carry it past this share of the width (Arc). */
 private const val SwitchFraction = 0.3f

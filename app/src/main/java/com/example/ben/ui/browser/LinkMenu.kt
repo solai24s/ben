@@ -1,5 +1,8 @@
 package com.example.ben.ui.browser
 
+import com.example.ben.ui.common.rememberHaptics
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Offset
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.graphics.Bitmap
@@ -57,12 +60,17 @@ import kotlin.math.roundToInt
 fun LinkMenuOverlay(
     menu: LinkMenu?,
     geckoView: GeckoView?,
+    touch: () -> Offset?,
     onOpenInNewTab: (String) -> Unit,
     onDownloadImage: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     if (menu == null) return
     val context = LocalContext.current
+    val haptics = rememberHaptics()
+    // Where the finger went down (the engine's own coordinates are in page units).
+    val at = remember(menu) { touch() ?: Offset(menu.x, menu.y) }
+    LaunchedEffect(menu) { haptics.keyboardTap() }
     var picture by remember(menu) { mutableStateOf<Bitmap?>(null) }
     val blurIn = remember(menu) { Animatable(0f) }
     LaunchedEffect(menu) {
@@ -83,10 +91,11 @@ fun LinkMenuOverlay(
             )
         }
         // The menu hangs from the finger's position.
-        Box(Modifier.offset { IntOffset(menu.x.roundToInt(), menu.y.roundToInt()) }.size(1.dp)) {
-            DropdownMenu(expanded = true, onDismissRequest = onDismiss) {
-                Text(
-                    text = menu.link ?: menu.image.orEmpty(),
+        Box(Modifier.offset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }.size(1.dp)) {
+            DropdownMenu(expanded = true, onDismissRequest = onDismiss, shape = RoundedCornerShape(MenuCorner)) {
+                // A plain image just offers Download image (no address).
+                if (menu.link != null) Text(
+                    text = menu.link,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 3,
@@ -95,7 +104,7 @@ fun LinkMenuOverlay(
                         .widthIn(min = 200.dp, max = 300.dp)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 )
-                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                if (menu.link != null) HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                 menu.link?.let { link ->
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.open_in_new_tab)) },
@@ -133,3 +142,6 @@ fun LinkMenuOverlay(
         }
     }
 }
+
+/** The menu's corners (owner: rounder than Material's 4dp). */
+private val MenuCorner = 20.dp
