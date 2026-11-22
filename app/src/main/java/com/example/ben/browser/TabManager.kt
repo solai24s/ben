@@ -1,5 +1,7 @@
 package com.example.ben.browser
 
+import org.mozilla.geckoview.WebRequest
+import org.mozilla.geckoview.GeckoWebExecutor
 import android.os.Handler
 import android.os.Looper
 import com.example.ben.data.BenDatabase
@@ -128,6 +130,20 @@ class TabManager(
         add(tab)
         activate(tab.id)
         tab.load(url)
+    }
+
+    /**
+     * Long-press menu "Open in new tab": a new tab behind the current one. It stays asleep (it
+     * knows only its address) and loads when it's first opened.
+     */
+    fun openInBackground(url: String) {
+        val now = System.currentTimeMillis()
+        add(createTab(id = UUID.randomUUID().toString(), createdAt = now, lastUsed = now, page = PageState(url = url, title = url)))
+    }
+
+    /** Long-press menu "Download image": fetched through the engine, saved like any download. */
+    fun download(url: String) {
+        GeckoWebExecutor(runtime).fetch(WebRequest(url)).accept({ response -> response?.let(downloads::save) }, { })
     }
 
     /** A link from another app (Ben as default browser): a new tab, once saved tabs are back. */

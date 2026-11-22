@@ -1,5 +1,6 @@
 package com.example.ben.browser
 
+import com.example.ben.R
 import android.app.Application
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -220,6 +221,15 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         val tab = activeTab.value
         if (inNewTab || tab == null) tabManager.newTab(url) else tab.load(url)
     }
+
+    /** Long-press menu: open a link in a new tab behind the current one. */
+    fun openLinkInBackground(url: String) {
+        tabManager.openInBackground(url)
+        _messages.tryEmit(getApplication<Application>().getString(R.string.opened_in_new_tab))
+    }
+
+    /** Long-press menu: save an image to Downloads. */
+    fun downloadImage(url: String) = tabManager.download(url)
 
     fun goBack() = activeTab.value?.goBack()
     fun goForward() = activeTab.value?.goForward()

@@ -296,6 +296,17 @@ fun BrowserScreen(
                 )
             }
             BarSwipeOverlay(barSwipe, viewModel.thumbnails)
+            // Long-press on a link or an image (switch-over item 6).
+            activeTab?.let { tab ->
+                val linkMenu by tab.linkMenu.collectAsState()
+                LinkMenuOverlay(
+                    menu = linkMenu,
+                    geckoView = geckoView,
+                    onOpenInNewTab = viewModel::openLinkInBackground,
+                    onDownloadImage = viewModel::downloadImage,
+                    onDismiss = tab::dismissLinkMenu,
+                )
+            }
         }
 
         if (noTabs) EasterEggPage()

@@ -54,6 +54,15 @@ class BrowserTab(
     private val _state = MutableStateFlow(initialPage)
     val state: StateFlow<PageState> = _state.asStateFlow()
 
+    private val _linkMenu = MutableStateFlow<LinkMenu?>(null)
+
+    /** A long-pressed link or image waiting for its menu (switch-over item 6); null when none. */
+    val linkMenu: StateFlow<LinkMenu?> = _linkMenu.asStateFlow()
+
+    fun dismissLinkMenu() {
+        _linkMenu.value = null
+    }
+
     private val _sessionState = MutableStateFlow(savedSessionState)
     val sessionState: StateFlow<String?> = _sessionState.asStateFlow()
 
@@ -316,6 +325,20 @@ class BrowserTab(
                 _state.update { it.copy(scrolledDown = false) }
             }
 
+            // Long-press on a link or an image: Ben shows its link menu (pages that handle the
+            // long-press themselves don't send this).
+            override fun onContextMenu(
+                session: GeckoSession,
+                screenX: Int,
+                screenY: Int,
+                element: ContentDelegate.ContextElement,
+            ) {
+                val image = element.srcUri?.takeIf { element.type == ContentDelegate.ContextElement.TYPE_IMAGE }
+                val link = element.linkUri
+                if (link == null && image == null) return
+                _linkMenu.value = LinkMenu(screenX.toFloat(), screenY.toFloat(), link, image)
+            }
+
             // The page called window.close().
             override fun onCloseRequest(session: GeckoSession) {
                 onCloseRequest(this@BrowserTab)
@@ -432,3 +455,6 @@ class BrowserTab(
 
 /** How long scroll changes are ignored after Ben resizes the page. */
 private const val RESIZE_SCROLL_IGNORE_MS = 400L
+
+/** A long-pressed link and/or image, and where (px, in the page view's coordinates). */
+data class LinkMenu(val x: Float, val y: Float, val link: String?, val image: String?)

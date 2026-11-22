@@ -19,6 +19,10 @@
     <string name="clear_all_tabs">Clear All Tabs</string>
     <string name="new_tab_title">New tab</string>
     <string name="copy_link">Copy link</string>
+    <string name="open_in_new_tab">Open in new tab</string>
+    <string name="copy_link_address">Copy link address</string>
+    <string name="download_image">Download image</string>
+    <string name="opened_in_new_tab">Opened in new tab</string>
     <string name="link_copied">Link copied</string>
     <string name="edit_address">Edit address</string>
     <string name="pin">Pin</string>

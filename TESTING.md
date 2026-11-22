@@ -341,3 +341,10 @@ Open 3+ tabs first.
 - [ ] Drag to the left: the next newer tab comes in from the right. On the newest tab, dragging left does nothing (no tab there); on the oldest, dragging right does nothing.
 - [ ] Two quick swipes to the right flip between your two latest tabs (Arc does this too).
 - [ ] Tapping the bar's buttons still works; the swipe doesn't work while the bar is hidden, in the switcher or with a card open.
+
+## Long-press a link or an image (v1.55, switch-over item 6)
+- [ ] Long-press a link: the page blurs and a menu opens at your finger: the link's address (up to 3 lines), a faint line, Open in new tab, Copy link address.
+- [ ] Open in new tab: a short "Opened in new tab" message; you stay on the page; the new tab is in the switcher (second from the right) and loads when you open it.
+- [ ] Copy link address: Android's "Copied" message; paste it somewhere to check.
+- [ ] Long-press an image: Download image is there (also for images that are links); it saves to Downloads with the usual messages.
+- [ ] Tap outside the menu or press Back: the menu closes and the blur goes away.
