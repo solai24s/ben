@@ -1,5 +1,10 @@
 package com.example.ben.ui.browser
 
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -233,6 +238,19 @@ fun BrowserScreen(
         label = "bottomBarOffset",
     )
 
+    // The page ends at the bar's top edge, so nothing a site puts at its bottom is hidden. It
+    // reaches under the bar only while the bar is away for scrolling or typing. When the bar
+    // comes back, the page shortens once the bar is fully in (it never re-lays out every frame).
+    // Overlays (search card, page menu, Find) leave the page as it is.
+    val pageExtended = typingInPage || (!overlayOpen && !homeLike && !page.isBlank && page.scrolledDown)
+    val extendedNow by rememberUpdatedState(pageExtended)
+    val overlayNow by rememberUpdatedState(overlayOpen)
+    val pageAboveBar by remember {
+        derivedStateOf { !extendedNow && (overlayNow || barOffsetPx.value < 1f) }
+    }
+    // Resizing can nudge the scroll position: that mustn't move the bar.
+    LaunchedEffect(pageAboveBar) { activeTab?.ignoreScrollForResize() }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -263,13 +281,12 @@ fun BrowserScreen(
                 // Make room for the keyboard when typing into the page (not for the search
                 // card's keyboard: the page shouldn't jump behind the card).
                 .then(if (overlayOpen || homeLike) Modifier else Modifier.imePadding())
+                .padding(bottom = if (pageAboveBar) with(LocalDensity.current) { barHeightPx.toDp() } else 0.dp)
                 .onGloballyPositioned { pageBounds = Rect(it.positionInRoot(), it.size.toSize()) },
         ) {
             activeTab?.let { tab ->
                 GeckoPage(
                     session = tab.session,
-                    toolbarMaxHeightPx = barHeightPx,
-                    visibleToolbarPx = { (barHeightPx - barOffsetPx.value).roundToInt().coerceAtLeast(0) },
                     onViewChanged = { geckoView = it },
                     onOutgoingCaptured = viewModel::saveThumbnailOf,
                     modifier = Modifier.fillMaxSize(),

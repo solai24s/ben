@@ -1,5 +1,6 @@
 package com.example.ben.browser
 
+import android.os.SystemClock
 import com.example.ben.data.SitePrefs
 import com.example.ben.data.SiteSwitch
 import com.example.ben.data.settings.Languages
@@ -62,6 +63,15 @@ class BrowserTab(
     // null = no scroll seen yet on this page: the first report (e.g. a restored scroll position)
     // only sets the baseline, so the bar doesn't hide by itself.
     private var lastScrollY: Int? = null
+
+    // Until this time (uptime ms) scroll changes don't hide or show the bar: Ben just resized
+    // the page, and the engine may nudge the scroll position (e.g. at the very bottom).
+    private var ignoreScrollUntil = 0L
+
+    /** The page is about to be resized by Ben: ignore the scroll changes that causes. */
+    fun ignoreScrollForResize() {
+        ignoreScrollUntil = SystemClock.uptimeMillis() + RESIZE_SCROLL_IGNORE_MS
+    }
 
     // The helper extension's connection to the current page (zoom, force dark). Null between pages.
     private var helperPort: WebExtension.Port? = null
@@ -344,6 +354,8 @@ class BrowserTab(
                 val previous = lastScrollY
                 lastScrollY = scrollY
                 if (previous == null) return
+                // A scroll caused by Ben resizing the page (not the user) doesn't move the bar.
+                if (SystemClock.uptimeMillis() < ignoreScrollUntil) return
                 val delta = scrollY - previous
                 val scrolledDown = when {
                     scrollY <= 0 -> false
@@ -417,3 +429,6 @@ class BrowserTab(
             if (desktop) GeckoSessionSettings.VIEWPORT_MODE_DESKTOP else GeckoSessionSettings.VIEWPORT_MODE_MOBILE
     }
 }
+
+/** How long scroll changes are ignored after Ben resizes the page. */
+private const val RESIZE_SCROLL_IGNORE_MS = 400L

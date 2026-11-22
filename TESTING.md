@@ -305,3 +305,10 @@ Open 4+ tabs first.
 - [ ] Flick any card up, including a peeking side card: it flies off and its gap closes. Clear All Tabs then appears (a plain button, no pill behind it) and removes every tab at once.
 - [ ] Tap empty space, or press Back: the most recent tab opens.
 - [ ] Closing the last tab still shows Ben's empty page; the bar and background look as before.
+
+## Page ends at the bottom bar (v1.52)
+- [ ] On a page that doesn't scroll (e.g. a game or a login page), buttons at the bottom of the site now sit above the bar, not behind it.
+- [ ] Scroll down a long page: the bar slides away and the page uses the whole screen. Scroll up: the bar slides back, then the page's bottom edge moves up to the bar (one small jump at the end, not during the slide).
+- [ ] At the very bottom of a long page, scroll down and up a few times: the bar doesn't flicker on and off.
+- [ ] Opening the page menu or the search card doesn't make the page jump behind it.
+- [ ] The switcher's zoom still lands exactly on the page (strip + page, the bar below).

@@ -16,16 +16,13 @@ import org.mozilla.geckoview.GeckoView
  * session shown in it. Just before a swap, the outgoing page is snapshotted
  * ([onOutgoingCaptured]) so its tab gets a fresh thumbnail.
  *
- * The page runs underneath the bottom bar. GeckoView's "dynamic toolbar" support is told
- * how tall the bar is ([toolbarMaxHeightPx]) and how much of it is showing right now
- * ([visibleToolbarPx], read every animation frame). That way the page doesn't re-layout
- * while the bar slides, and things fixed to the bottom of a site stay above it.
+ * The page ends at the bottom bar's top edge while the bar shows, and reaches the screen's
+ * bottom while it's away (BrowserScreen sizes it). GeckoView's "dynamic toolbar" overlap is
+ * not used (until 1.51 the page always ran under the bar, which hid sites' bottom buttons).
  */
 @Composable
 fun GeckoPage(
     session: GeckoSession,
-    toolbarMaxHeightPx: Int,
-    visibleToolbarPx: () -> Int,
     onViewChanged: (GeckoView?) -> Unit,
     onOutgoingCaptured: (GeckoSession, Bitmap) -> Unit,
     modifier: Modifier = Modifier,
@@ -42,9 +39,8 @@ fun GeckoPage(
             }.also(onViewChanged)
         },
         update = { view ->
-            view.setDynamicToolbarMaxHeight(toolbarMaxHeightPx)
-            // Negative = clip that many pixels off the bottom (the part the bar covers).
-            view.setVerticalClipping(-visibleToolbarPx())
+            view.setDynamicToolbarMaxHeight(0)
+            view.setVerticalClipping(0)
             if (view.session !== session && view.tag !== session) {
                 swapSession(view, session) { outgoing, bitmap -> latestOnCaptured(outgoing, bitmap) }
             }
