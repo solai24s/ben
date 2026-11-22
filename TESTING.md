@@ -280,3 +280,11 @@ Not tried on the phone yet: everything below needs your eyes.
 ## Search card on a cold start (v1.47)
 - [ ] Swipe Ben away from Recents, open it again: the search card shows Pinned at the top (tiles fully visible), then History. Nothing pokes out to the right of the search pill.
 - [ ] Same after a phone restart.
+
+## Closing a tab, ported from Arc's code (v1.48)
+- [ ] Flick a card up the way you would in Arc: it closes. Compare a few flicks with Arc side by side.
+- [ ] Drag a card slowly past halfway up and let go: it closes. Less than halfway with no flick: it springs back (with Ben's bounce).
+- [ ] Drag up, then back down past where you started: the card eases home while your finger is still down.
+- [ ] When a card is thrown, the neighbour slides in at the same time, quickly, with no bounce. The thrown card flies off smoothly (no speeding up any more).
+- [ ] Throw two or three cards fast in a row: all close. Close the last card on the right, and the only tab: both work as before.
+- [ ] If closing still feels hard, tell me: Ben logs every release (I can read it over USB).

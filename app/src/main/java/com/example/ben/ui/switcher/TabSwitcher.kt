@@ -9,6 +9,9 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.rememberSplineBasedDecay
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -51,9 +54,9 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -76,9 +79,9 @@ import kotlin.math.roundToInt
  * - Entering: the current page (its fresh snapshot) zooms out from full screen into its card,
  *   over a fully opaque gradient, so there's only ever one copy of the page (fix spec §7).
  * - Tap a card (or Back): it zooms back up to full screen and becomes the current tab.
- * - Swipe the centre card up to close it (see SwipeToClose.kt). As soon as it's thrown, the
- *   right neighbour (else the left) slides into its place while it flies off; its tab is closed
- *   once it's off the top of the screen. The next card can be swiped straight away.
+ * - Swipe the centre card up to close it, by Arc's rules (see SwipeToClose.kt). As soon as
+ *   it's thrown, the right neighbour (else the left) slides into its place while it flies off;
+ *   its tab is closed once the slide has finished. The next card can be swiped straight away.
  *
  * The carousel cuts off anything outside its own area, so a card that's zooming (entering,
  * opening a tab) or being swiped away is drawn above it instead, with its carousel copy hidden.
@@ -108,14 +111,19 @@ fun TabSwitcher(
     val density = LocalDensity.current
 
     val closeTab by rememberUpdatedState(onCloseTab)
-    // Thrown cards still on their way off the screen (their tabs aren't closed yet).
+    // Thrown cards still on their way off the screen.
     val flyers = remember { mutableStateListOf<FlyingCard>() }
+    // Thrown cards whose slot is still closing: their tabs close when it has (like Arc).
+    val closing = remember { mutableStateListOf<String>() }
+    fun finishClose(id: String) {
+        if (closing.remove(id)) closeTab(id)
+    }
     // The cards in the carousel. A thrown card leaves this list the moment it's let go.
     var shown by remember { mutableStateOf(tabs) }
-    LaunchedEffect(tabs) { shown = tabs.filter { tab -> flyers.none { it.tab.id == tab.id } } }
-    // Leaving the switcher mid-flight still closes the thrown tabs.
+    LaunchedEffect(tabs) { shown = tabs.filter { it.id !in closing } }
+    // Leaving the switcher while a slot is closing still closes those tabs.
     DisposableEffect(Unit) {
-        onDispose { flyers.forEach { closeTab(it.tab.id) } }
+        onDispose { closing.toList().forEach(::finishClose) }
     }
 
     val pager = rememberPagerState(
@@ -195,7 +203,7 @@ fun TabSwitcher(
             exiting = true
             val id = shown[index].id
             // Thrown cards keep flying, but their tabs close now (before the opened tab is chosen).
-            flyers.forEach { closeTab(it.tab.id) }
+            closing.toList().forEach(::finishClose)
             scope.launch {
                 if (pager.currentPage != index) pager.animateScrollToPage(index)
                 zoomingIn = true
@@ -220,53 +228,56 @@ fun TabSwitcher(
 
         val flySpeedPx = with(density) { MinFlySpeed.toPx() }
         val flyAccelPx = with(density) { FlyAcceleration.toPx() }
-        val screenHeightPx = with(density) { maxHeight.toPx() }
+        // Arc measures against the screen height from the configuration (dp → px).
+        val screenHeightPx = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
         val decay = rememberSplineBasedDecay<Float>()
 
-        // The swiped card was let go at [velocity] (px/s). If the flick carries it far enough
-        // it's thrown: it flies off on its own, and in the same frame it leaves the carousel
-        // with the cards shifted so nothing jumps; then the neighbour slides into the gap.
-        // Its tab closes once it's off the top of the screen.
+        // The swiped card was let go at [velocity] (px/s). If the flick carries it past half
+        // the screen (SwipeToCloseState.release) it's thrown, like Arc's card:
+        // - it goes one screen height further up, drawn above the carousel;
+        // - at the same time its slot closes: it leaves the carousel at once, with the cards
+        //   shifted so nothing jumps, and the neighbour slides into the gap as the slot closes
+        //   (Arc shrinks the slot's width 1 → 0; a pager can't, so the shift follows that value);
+        // - its tab is closed when the slot has closed.
         fun release(id: String, velocity: Float) {
             val index = shown.indexOfFirst { it.id == id }
-            val card = focusBounds
-            if (index < 0 || card == null || !swipe.shouldClose(velocity, decay, screenHeightPx * CloseFraction)) {
-                swipe.springBack(id, velocity)
-                return
-            }
-            val flyer = FlyingCard(shown[index], left = slotLeft(index), start = swipe.handOff())
+            if (index < 0 || focusBounds == null) { swipe.settle(); return }
+            val from = swipe.offset.value
+            val at = swipe.release(id, velocity, decay, screenHeightPx) ?: return
+            val flyer = FlyingCard(shown[index], left = slotLeft(index), start = from)
             flyers += flyer
+            closing += id
             haptics.light()
             clearAllShown = true
             if (shown.size > 1) {
                 // The neighbour taking the slot keeps its current place on screen (it may still
                 // be sliding in from an earlier close).
                 if (index != shown.lastIndex) {
-                    val from = index + 1
-                    shift = stridePx + (if (from >= shiftFrom) shift else 0f)
+                    val next = index + 1
+                    shift = stridePx + (if (next >= shiftFrom) shift else 0f)
                     shiftFrom = index // the right neighbour and everything after it move left
                     pager.requestScrollToPage(index)
                 } else {
-                    val from = index - 1
-                    shift = -stridePx + (if (from >= shiftFrom) shift else 0f)
+                    val next = index - 1
+                    shift = -stridePx + (if (next >= shiftFrom) shift else 0f)
                     shiftFrom = 0 // closing the last card: the left neighbour moves right
                     pager.requestScrollToPage(index - 1)
                 }
             }
             shown = shown - shown[index]
-            shiftJob?.cancel()
+            val startShift = shift
+            shiftJob?.cancel() // an earlier slot still closing: its tab closes now
             shiftJob = scope.launch {
-                val slide = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium, visibilityThreshold = 0.5f)
-                animate(shift, 0f, animationSpec = slide) { v, _ ->
-                    shift = v
+                try {
+                    val slot = Animatable(1f) // Arc's slot width
+                    slot.animateTo(0f, SlotSpring) { shift = startShift * value }
+                    shiftFrom = Int.MAX_VALUE
+                } finally {
+                    finishClose(id)
                 }
-                shiftFrom = Int.MAX_VALUE
             }
             scope.launch {
-                // The card's bottom edge goes past the very top of the screen.
-                val offScreen = -(card.bottom + with(density) { OffScreenMargin.toPx() })
-                flyer.fly(velocity, offScreen, flySpeedPx, flyAccelPx)
-                closeTab(id)
+                flyer.fly(at, screenHeightPx)
                 flyers -= flyer
             }
         }
@@ -324,11 +335,11 @@ fun TabSwitcher(
             clearing -> (clearCentre - 1..clearCentre + 1)
                 .filter { it in shown.indices }
                 .map { i -> i to { clearOffset(i - clearCentre) } }
-            swipedIndex >= 0 -> listOf(swipedIndex to { swipe.offset })
+            swipedIndex >= 0 -> listOf(swipedIndex to { swipe.offset.value })
             (zoomingOut || zoomingIn) && pager.currentPage in shown.indices -> listOf(pager.currentPage to { 0f })
             else -> emptyList()
         }
-        val overlay = flyers.map { f -> OverlayCard(f.tab, { false }, { f.left }, { f.offset }) } +
+        val overlay = flyers.map { f -> OverlayCard(f.tab, { false }, { f.left }, { f.offset.value }) } +
             fromCarousel.map { (i, offsetY) ->
                 OverlayCard(shown[i], { i == pager.currentPage }, { slotLeft(i) }, offsetY)
             }
@@ -365,9 +376,8 @@ fun TabSwitcher(
                 val isFocus = index == pager.currentPage
                 val id = shown[index].id
                 // Also while it's still sliding into the slot of a card thrown just before.
-                val canSwipe by rememberUpdatedState(
-                    idle && isFocus && !pager.isScrollInProgress && swipe.canGrab(id),
-                )
+                val canSwipe by rememberUpdatedState(idle && isFocus && !pager.isScrollInProgress)
+                val dragState = rememberDraggableState { delta -> swipe.drag(id, delta) }
                 TabCard(
                     tab = shown[index],
                     thumbnails = thumbnails,
@@ -379,15 +389,12 @@ fun TabSwitcher(
                     topBandFraction = stripFraction,
                     interactive = idle,
                     onTap = { open(index) },
-                    cardGestures = Modifier.pointerInput(id) {
-                        detectSwipeUp(
-                            canStart = { canSwipe },
-                            onStart = { swipe.start(id) },
-                            onDrag = { dy -> swipe.drag(dy) },
-                            onRelease = { velocity -> onRelease(id, velocity) },
-                            onCancel = { swipe.springBack(id, 0f) },
-                        )
-                    },
+                    cardGestures = Modifier.draggable(
+                        state = dragState,
+                        orientation = Orientation.Vertical,
+                        onDragStarted = { swipe.start(id, allowed = canSwipe) },
+                        onDragStopped = { velocity -> onRelease(id, velocity) },
+                    ),
                     modifier = Modifier.graphicsLayer {
                         translationX = if (index >= shiftFrom) shift else 0f
                         alpha = when {

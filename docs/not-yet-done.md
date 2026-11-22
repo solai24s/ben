@@ -11,6 +11,6 @@ Until then, every item keeps Ben's current springs and only takes Arc's *logic* 
 
 | Item | Arc's motion | Ben keeps |
 |---|---|---|
-| 1. Close a tab (v1.46) | Thrown card: default spring one screen height up; slot shrinks with the default spring. Spring back: default spring. | Thrown card keeps its speed and accelerates (min 1200dp/s, 6000dp/s²); neighbour slides in with spring 0.85 / Medium; spring back 0.7 / MediumLow. |
+| 1. Close a tab (v1.48, ported from Arc) | Spring back: default spring (no bounce). | Spring back 0.7 / MediumLow (`SpringBack` in SwipeToClose.kt). The throw and the slot already use Arc's default spring. |
 
 If this is picked up, also update the motion rule in CLAUDE.md ("springs with a slight bounce").
