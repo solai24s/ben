@@ -57,12 +57,12 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 
 ## Current status
 - **Phase 9 built** (settings, archive, languages, search engines, clear data, default browser, downloads).
-- **Chapter 2 fixes built** (`fix_spec.md`, feedback after Phases 0-9), then the owner's follow-up tweaks to the search card, micro tab and macro tab (see the 2026-11-22 decisions). Version **1.45**. Phase 10 (SPEC_PART2 §10) comes after and waits for the owner's go.
+- **Chapter 2 fixes built** (`fix_spec.md`, feedback after Phases 0-9), then the owner's follow-up tweaks to the search card, micro tab and macro tab (see the 2026-11-22 decisions), then the Arc switch-over (`docs/arc-vs-ben.md`). Version **1.46**. Phase 10 (SPEC_PART2 §10) comes after and waits for the owner's go.
 - **Macro tab (tab switcher) work in progress.** The owner's status of its activities: entering and opening a tab work well now (zoom shows the whole page, top strip is part of the card); browsing hangs occasionally when swiping fast (needs optimisation; not investigated yet); **closing and clearing tabs were rebuilt and approved by the owner (v1.43)**; Clear All / New tab / Settings are fine. Also open: restored tabs titled "New tab" (Known issues).
 - **Change App Icon is implemented but hidden.** To enable, add a row in App Settings → Defaults that opens an icon picker (`settings/AppIconManager`, aliases in AndroidManifest.xml).
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
 - Arc Search 1.12.11 decompiled (2026-11-22): exact sizes, colours, animation specs and gesture rules, plus a table of where Ben differs: `docs/arc-teardown.md`. Check it before tuning any UI to match Arc.
-- **Switch-over list: `docs/arc-vs-ben.md`**: one row per feature (Arc's logic vs. Ben's current logic, with file names), plus a suggested order. The owner wants Ben moved to Arc's logic one row at a time. Read its "For the next Claude session" notes first.
+- **Switch-over list: `docs/arc-vs-ben.md`**: one row per feature (Arc's logic vs. Ben's current logic, with file names), plus a suggested order. The owner wants Ben moved to Arc's logic one row at a time. Read its "For the next Claude session" notes first. Items 1+ done one per build; progress is in the table (✅ Done vX) and the git log. Things the owner put off (the motion pass) are in `docs/not-yet-done.md`.
 - Code layout:
   - `engine/`: GeckoEngine (the one runtime; applies global tracker blocking + languages), BenHelper (built-in web extension in `assets/extensions/ben-helper`: per-site CSS zoom + force dark over native messaging), UBlock (bridge sync), Downloads (MediaStore), Favicons, TabThumbnails (WebP files in `filesDir/thumbnails`), GeckoResults (`await`).
   - `browser/`: TabManager (owns all tabs, saves/restores them, max 4 awake sessions, auto-archive, links from other apps), BrowserTab (one GeckoSession + `StateFlow<PageState>`, can sleep/wake), BrowserViewModel, UrlInput, ExternalApps (app links, tel:/intent:).
@@ -94,7 +94,6 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Auto-archive when Ben returns from the background uses the same code as at start-up but wasn't tested on the phone.
 - Step 10 moved the launcher entry to an activity-alias (`.IconDefault`): the home-screen shortcut may have disappeared once; re-add it from the app drawer.
 
-- Switcher: after a close, a new swipe is ignored for ~0.5s (the card flying off + the neighbour sliding in). Two flicks 0.3s apart close only one tab; 0.6s apart closes both. Found in testing 2026-11-22; owner to decide.
 - A tab put to sleep (only 4 stay awake) before its first page arrives is saved as about:blank with no title, so it comes back as an empty "New tab" and its address is lost. Reproduced 2026-11-22 (slow page + 4 quick links). Fix idea: remember the requested address and reload it on wake if nothing committed.
 
 ## Decisions log
@@ -158,3 +157,5 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-22: Switcher cards stand for the whole tab: top strip + page (tabBounds = pageBounds stretched up to y = 0). TabCard draws a band (strip height / tab height) in PageState.topColor, else the thumbnail's top-centre pixel (sleeping tabs), else surfaceContainer. The 1.39 strip fade was removed.
 - 2026-11-21: Chapter 2: the pin-removal fade-up after tapping ✕ is kept (SPEC §6); only the wiggle is gone.
 - 2026-11-22: Swipe-to-close rebuilt (`ui/switcher/SwipeToClose.kt`): own pointer handling + finger track; release = finger's movement over the last 80ms (up ≥ 4dp → fly, else spring back). Animations run in the switcher's scope, never in the gesture's (the old `draggable` version could be cancelled mid-flight and hang). Centre card bounds are computed from the pager's position + CardTitleArea, not measured per card.
+- 2026-11-22: Arc switch-over decisions: motion stays bouncy for now (Arc's no-bounce pass is in `docs/not-yet-done.md`); removing a pin will shrink like Arc; switcher cards keep the top strip.
+- 2026-11-22: Switch-over item 1 (v1.46): swipe-to-close decides by fling projection (closes if the flick would carry the card past ½ the screen height; Compose VelocityTracker + spline decay). A thrown card becomes a `FlyingCard` above the carousel and leaves the carousel at once, so the neighbour slides in while it flies; its tab closes once off screen (or at once if a tab is opened / the switcher leaves). The next card can be swiped immediately, even mid-slide. This removed the 0.5s dead-time known issue.

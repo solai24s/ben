@@ -266,3 +266,13 @@ Not tried on the phone yet: everything below needs your eyes.
 
 ## Floating card lets touches through (v1.45)
 - [ ] Drag a card up, hold, let go, and tap it at once (while it's still settling): it opens. Same for catching it and flicking it away, or swiping sideways right away.
+
+## Closing a tab, Arc's rule (v1.46, switch-over item 1)
+- [ ] A quick flick up closes the card, even a short one. A slow, small push springs back.
+- [ ] Drag a card slowly more than halfway up the screen and let go (no flick): it now closes. Less than halfway, without a flick: it springs back.
+- [ ] Drag up, hold still, then let go below halfway: it springs back.
+- [ ] As soon as you let go, the neighbour starts sliding into the middle while the thrown card is still flying (no waiting for it to leave the screen).
+- [ ] Flick two cards away quickly, one right after the other (even while the next card is still sliding in): both close. Try three in a row.
+- [ ] Close the last card on the right: the left neighbour slides in. Close the only tab: the Easter egg page shows as before.
+- [ ] Throw a card and tap the next card straight away: it opens, and the thrown tab is gone from the switcher next time.
+- [ ] Clear All Tabs still appears after the first close and still works.

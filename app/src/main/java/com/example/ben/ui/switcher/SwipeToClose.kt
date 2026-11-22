@@ -1,8 +1,10 @@
 package com.example.ben.ui.switcher
 
+import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -13,11 +15,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.unit.dp
+import com.example.ben.browser.BrowserTab
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -26,21 +30,22 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /*
- * Swipe a tab card up to close it.
+ * Swipe a tab card up to close it (Arc's rule).
  *
- * The card follows the finger. What happens on release depends only on what the finger was
- * doing just before it lifted (the last [MomentumWindowMs]):
- * - still moving up: the card keeps that speed, speeds up, and leaves past the top of the screen;
- * - holding still (or moving down): the card springs back into place.
+ * The card follows the finger. On release, Ben works out where a flick at that speed would come
+ * to rest (fling projection). If that's more than [CloseFraction] of the screen up, the card is
+ * thrown: it's handed to a [FlyingCard] that leaves past the top of the screen, and its
+ * neighbour slides into the gap at the same time. Otherwise the card springs back.
  *
- * The touch handling only reports what the finger did. The animations run in the switcher's
- * own coroutine scope, so nothing about the gesture ending can cut them short.
+ * A thrown card is independent of the swipe, so the next card can be grabbed straight away.
+ * The touch handling only reports what the finger did; the animations run in the switcher's own
+ * coroutine scope, so nothing about the gesture ending can cut them short.
  */
 
-/** Where the swiped card is, and its release animations. One per switcher. */
+/** The card being dragged or springing back. One per switcher. */
 @Stable
 class SwipeToCloseState(private val scope: CoroutineScope) {
-    /** The card being dragged, flying away or springing back; null when none. */
+    /** The card being dragged or springing back; null when none. */
     var cardId by mutableStateOf<String?>(null)
         private set
 
@@ -48,14 +53,10 @@ class SwipeToCloseState(private val scope: CoroutineScope) {
     var offset by mutableFloatStateOf(0f)
         private set
 
-    /** True once the card has been let go to fly away (it can't be caught any more). */
-    var flying by mutableStateOf(false)
-        private set
-
     private var job: Job? = null
 
     /** A card can be grabbed if nothing else is swiped, or to catch it while it springs back. */
-    fun canGrab(id: String) = cardId == null || (cardId == id && !flying)
+    fun canGrab(id: String) = cardId == null || cardId == id
 
     fun start(id: String) {
         job?.cancel()
@@ -67,46 +68,26 @@ class SwipeToCloseState(private val scope: CoroutineScope) {
         offset = (offset + dy).coerceAtMost(0f) // up only
     }
 
-    /**
-     * The finger lifted. [velocity] is its speed just before lifting (px/s, negative = up).
-     * [offScreen] is the offset at which the card's bottom edge has cleared the top of the
-     * screen. [onGone] runs once the card is off screen, in the same frame the swipe ends.
-     */
-    fun release(
-        id: String,
-        movingUp: Boolean,
-        velocity: Float,
-        offScreen: Float,
-        minFlySpeed: Float,
-        acceleration: Float,
-        onFly: () -> Unit,
-        onGone: (String) -> Unit,
-    ) {
+    /** Would a release at [velocity] (px/s, negative = up) carry the card past [closeAt] (px up)? */
+    fun shouldClose(velocity: Float, decay: DecayAnimationSpec<Float>, closeAt: Float) =
+        decay.calculateTargetValue(offset, velocity) < -closeAt
+
+    /** The card is being thrown away: let go of it and return its offset. */
+    fun handOff(): Float {
+        job?.cancel()
+        val at = offset
+        cardId = null
+        offset = 0f
+        return at
+    }
+
+    /** Back into place, starting at the finger's [velocity]. */
+    fun springBack(id: String, velocity: Float) {
         if (cardId != id) return
-        job = if (movingUp) {
-            flying = true
-            onFly()
-            scope.launch {
-                val distance = offset - offScreen
-                if (distance > 0f) {
-                    val speed = max(-velocity, minFlySpeed)
-                    val seconds = flyDuration(speed, acceleration, distance)
-                    val easing = Easing { f -> flyDistance(speed, acceleration, f * seconds) / distance }
-                    val start = offset
-                    animate(0f, 1f, animationSpec = tween((seconds * 1000).roundToInt().coerceAtLeast(1), easing = easing)) { f, _ ->
-                        offset = start - distance * f
-                    }
-                }
-                onGone(id)
-                cardId = null
-                flying = false
-                offset = 0f
-            }
-        } else {
-            scope.launch {
-                animate(offset, 0f, velocity, SpringBack) { v, _ -> offset = v }
-                cardId = null
-            }
+        job?.cancel()
+        job = scope.launch {
+            animate(offset, 0f, velocity, SpringBack) { v, _ -> offset = v }
+            cardId = null
         }
     }
 
@@ -115,18 +96,38 @@ class SwipeToCloseState(private val scope: CoroutineScope) {
      * put it straight back in place.
      */
     fun settle() {
-        if (cardId == null || flying) return
+        if (cardId == null) return
         job?.cancel()
         offset = 0f
         cardId = null
     }
+}
 
-    /** The touch was taken over by something else (e.g. the system): spring back. */
-    fun cancel(id: String) {
-        if (cardId != id || flying) return
-        job = scope.launch {
-            animate(offset, 0f, 0f, SpringBack) { v, _ -> offset = v }
-            cardId = null
+/**
+ * A thrown card on its way off the top of the screen. Its tab is no longer in the carousel;
+ * it's closed once the card is gone.
+ *
+ * @param left where the card sits horizontally on screen (px), fixed for the flight.
+ */
+@Stable
+class FlyingCard(val tab: BrowserTab, val left: Float, start: Float) {
+    /** Vertical offset in px (negative = up). */
+    var offset by mutableFloatStateOf(start)
+        private set
+
+    /**
+     * Keeps the release speed (at least [minSpeed]) and speeds up by [acceleration] until the
+     * offset reaches [offScreen]. All in px and px/s.
+     */
+    suspend fun fly(velocity: Float, offScreen: Float, minSpeed: Float, acceleration: Float) {
+        val distance = offset - offScreen
+        if (distance <= 0f) return
+        val speed = max(-velocity, minSpeed)
+        val seconds = flyDuration(speed, acceleration, distance)
+        val easing = Easing { f -> flyDistance(speed, acceleration, f * seconds) / distance }
+        val start = offset
+        animate(0f, 1f, animationSpec = tween((seconds * 1000).roundToInt().coerceAtLeast(1), easing = easing)) { f, _ ->
+            offset = start - distance * f
         }
     }
 }
@@ -139,23 +140,22 @@ suspend fun PointerInputScope.detectSwipeUp(
     canStart: () -> Boolean,
     onStart: () -> Unit,
     onDrag: (dy: Float) -> Unit,
-    onRelease: (movingUp: Boolean, velocity: Float) -> Unit,
+    onRelease: (velocity: Float) -> Unit,
     onCancel: () -> Unit,
 ) {
-    val tracker = FingerTrack()
-    val holdSlop = HoldSlop.toPx()
+    val tracker = VelocityTracker()
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         if (!canStart()) return@awaitEachGesture
-        tracker.reset()
-        tracker.add(down)
+        tracker.resetTracking()
+        tracker.addPointerInputChange(down)
         var overSlop = 0f
         val afterSlop = awaitVerticalTouchSlopOrCancellation(down.id) { change, over ->
             change.consume()
             overSlop = over
         } ?: return@awaitEachGesture
         if (!canStart()) return@awaitEachGesture
-        tracker.add(afterSlop)
+        tracker.addPointerInputChange(afterSlop)
         onStart()
         onDrag(overSlop)
 
@@ -167,10 +167,11 @@ suspend fun PointerInputScope.detectSwipeUp(
                 onCancel()
                 break
             }
-            tracker.add(change)
+            tracker.addPointerInputChange(change)
             if (change.changedToUpIgnoreConsumed()) {
-                val moved = tracker.recentMovement()
-                onRelease(moved.distance <= -holdSlop, moved.velocity)
+                // Android stops sending moves while the finger holds still, and the tracker
+                // reads a pause before lifting as no speed.
+                onRelease(tracker.calculateVelocity().y)
                 break
             }
             if (change.isConsumed) {
@@ -180,61 +181,6 @@ suspend fun PointerInputScope.detectSwipeUp(
             onDrag(change.positionChange().y)
             change.consume()
         }
-    }
-}
-
-/**
- * The finger's recent positions (including the in-between samples Android batches up), to
- * tell "still moving" from "holding" at release. Android stops sending moves while the finger
- * is still, so a long gap before lifting reads as no movement.
- */
-private class FingerTrack {
-    private val times = LongArray(SIZE)
-    private val ys = FloatArray(SIZE)
-    private var count = 0
-    private var head = 0 // next write slot
-
-    fun reset() {
-        count = 0
-        head = 0
-    }
-
-    fun add(change: PointerInputChange) {
-        change.historical.forEach { add(it.uptimeMillis, it.position.y) }
-        add(change.uptimeMillis, change.position.y)
-    }
-
-    private fun add(time: Long, y: Float) {
-        times[head] = time
-        ys[head] = y
-        head = (head + 1) % SIZE
-        if (count < SIZE) count++
-    }
-
-    class Movement(val distance: Float, val velocity: Float)
-
-    /** Movement over the last [MomentumWindowMs] before the newest sample (px, px/s). */
-    fun recentMovement(): Movement {
-        if (count < 2) return Movement(0f, 0f)
-        val newest = (head - 1 + SIZE) % SIZE
-        val endTime = times[newest]
-        val endY = ys[newest]
-        // The newest sample at least a window older than the end, else the oldest one.
-        var from = (head - count + SIZE) % SIZE
-        for (i in 1 until count) {
-            val slot = (newest - i + SIZE) % SIZE
-            if (endTime - times[slot] >= MomentumWindowMs) {
-                from = slot
-                break
-            }
-        }
-        val distance = endY - ys[from]
-        val dt = (endTime - times[from]).coerceAtLeast(1)
-        return Movement(distance, distance / dt * 1000f)
-    }
-
-    private companion object {
-        const val SIZE = 64
     }
 }
 
@@ -251,11 +197,8 @@ fun flyDuration(speed: Float, acceleration: Float, distance: Float) =
  */
 private val SpringBack = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
 
-/** How far back "just before lifting" looks. */
-private const val MomentumWindowMs = 80L
-
-/** Moving up less than this in that window counts as holding (the card springs back). */
-private val HoldSlop = 4.dp
+/** A release whose flick would carry the card past this much of the screen height closes it (Arc: ½). */
+const val CloseFraction = 0.5f
 
 /** A gentle push still leaves at least this fast (per second). */
 val MinFlySpeed = 1_200.dp
