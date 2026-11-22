@@ -1,0 +1,73 @@
+<!doctype html>
+<!--
+  Ben's error page (Phase 10). Shown by the engine when a page can't load (BrowserTab.onLoadError).
+  Everything comes in the query string (read from document.documentURI), built by engine/ErrorPages.kt:
+    title, message, host, retry (button label), icon (offline | lock | alert),
+    bg, fg, sub, accent, on (theme colours as rrggbb).
+  Text is set with textContent only, never as HTML.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title></title>
+<style>
+  :root { --bg: #ffffff; --fg: #111111; --sub: #666666; --accent: #3366cc; --on: #ffffff; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  main { min-height: 100%; box-sizing: border-box; max-width: 560px; margin: 0 auto;
+    padding: 0 32px 15vh; display: flex; flex-direction: column; justify-content: center; }
+  svg { width: 48px; height: 48px; margin-bottom: 24px; fill: none; stroke: var(--sub);
+    stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  h1 { font-size: 24px; font-weight: 500; line-height: 1.25; margin: 0 0 12px; }
+  p { font-size: 16px; line-height: 1.5; color: var(--sub); margin: 0; }
+  #host { font-size: 14px; margin-top: 12px; word-break: break-all; }
+  button { margin-top: 32px; align-self: flex-start; border: 0; border-radius: 999px;
+    padding: 12px 28px; font: inherit; font-weight: 500; background: var(--accent); color: var(--on); }
+  button:active { opacity: 0.8; }
+</style>
+</head>
+<body>
+<main>
+  <svg id="icon" viewBox="0 0 24 24" aria-hidden="true"></svg>
+  <h1 id="title"></h1>
+  <p id="message"></p>
+  <p id="host"></p>
+  <button id="retry" type="button"></button>
+</main>
+<script>
+  (function () {
+    // In an error page, location is the address that failed; the page's own address (with
+    // its query) is documentURI.
+    var q = new URL(document.documentURI).searchParams;
+    var hex = /^[0-9a-fA-F]{6}$/;
+    ["bg", "fg", "sub", "accent", "on"].forEach(function (k) {
+      var v = q.get(k);
+      if (v && hex.test(v)) document.documentElement.style.setProperty("--" + k, "#" + v);
+    });
+    var icons = {
+      offline: "M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01M3 3l18 18",
+      lock: "M7 10.5V7.5a5 5 0 0 1 10 0v3M6.5 10.5h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19v-7a1.5 1.5 0 0 1 1.5-1.5zM12 14.5v2",
+      alert: "M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18zM12 7.5v5.5M12 16.2v.3"
+    };
+    var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", icons[q.get("icon")] || icons.alert);
+    document.getElementById("icon").appendChild(path);
+    var title = q.get("title") || "";
+    document.title = title;
+    document.getElementById("title").textContent = title;
+    document.getElementById("message").textContent = q.get("message") || "";
+    document.getElementById("host").textContent = q.get("host") || "";
+    var retry = document.getElementById("retry");
+    var label = q.get("retry");
+    if (label) {
+      retry.textContent = label;
+      retry.addEventListener("click", function () { location.reload(); });
+    } else {
+      retry.remove();
+    }
+  })();
+</script>
+</body>
+</html>

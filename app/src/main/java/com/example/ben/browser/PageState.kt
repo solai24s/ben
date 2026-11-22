@@ -19,6 +19,8 @@ data class PageState(
     val isTranslating: Boolean = false,
     /** The colour along the page's top edge (ARGB), or null if it has none. */
     val topColor: Int? = null,
+    /** The page couldn't load and Ben's error page is showing (kept out of History). */
+    val isError: Boolean = false,
 ) {
     /** True before anything has been loaded (shows the empty placeholder). */
     val isBlank: Boolean get() = url.isEmpty() || url == "about:blank"

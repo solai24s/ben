@@ -13,6 +13,8 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import com.example.ben.engine.ErrorPages
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -70,6 +72,9 @@ fun BenTheme(
         WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars =
             scheme.background.luminance() > 0.5f
     }
+
+    // Pages Ben draws itself in the engine (the error page) take the theme's colours.
+    SideEffect { ErrorPages.setColors(scheme) }
 
     CompositionLocalProvider(
         LocalBenExtras provides animatedExtras(extras),

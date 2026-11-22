@@ -23,6 +23,7 @@ import org.mozilla.geckoview.GeckoSession.ProgressDelegate
 import org.mozilla.geckoview.GeckoSession.ScrollDelegate
 import org.mozilla.geckoview.TranslationsController.SessionTranslation
 import org.mozilla.geckoview.WebExtension
+import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 
 /**
@@ -50,6 +51,8 @@ class BrowserTab(
     private val linkAction: (uri: String, currentUrl: String, direct: Boolean, gesture: Boolean) -> LinkAction,
     /** A link that downloads a file instead of showing a page. */
     private val onDownload: (WebResponse) -> Unit,
+    /** The address of Ben's error page for a load that failed (engine/ErrorPages). */
+    private val errorPage: (WebRequestError, failedUri: String?) -> String,
 ) {
     private val _state = MutableStateFlow(initialPage)
     val state: StateFlow<PageState> = _state.asStateFlow()
@@ -256,6 +259,20 @@ class BrowserTab(
             override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? =
                 onNewWindow(uri)
 
+            // A page that can't load (offline, unknown site, bad certificate, …): show Ben's own
+            // error page instead of the engine's blank one. Its address stays the failed one.
+            override fun onLoadError(
+                session: GeckoSession,
+                uri: String?,
+                error: WebRequestError,
+            ): GeckoResult<String> {
+                // The engine reports: page start, this, page stop, then the (failed) address and the
+                // error page's title. Only a page that finishes loading clears the flag (a page
+                // start doesn't: Try again would otherwise slip the address into History).
+                _state.update { it.copy(isError = true) }
+                return GeckoResult.fromValue(errorPage(error, uri))
+            }
+
             // Desktop Site is remembered per site: switch modes before loading a site that
             // needs the other one (cancel this load and start it again in the right mode).
             override fun onLoadRequest(
@@ -306,7 +323,7 @@ class BrowserTab(
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {
-                _state.update { it.copy(isLoading = false, progress = 100) }
+                _state.update { it.copy(isLoading = false, progress = 100, isError = it.isError && !success) }
             }
 
             // The tab's back/forward history, saved so the tab can be restored later.

@@ -118,4 +118,25 @@
     <string name="clear_cookies_subtitle">Signs you out of websites</string>
     <string name="clear_data_body">The selected data will be permanently deleted.</string>
     <string name="browsing_data_cleared">Browsing data cleared</string>
+
+    <!-- Error page (engine/ErrorPages.kt, assets/error/error.html) -->
+    <string name="ben_error_try_again">Try again</string>
+    <string name="ben_error_offline_title">You\'re offline</string>
+    <string name="ben_error_offline_message">Check your Wi-Fi or mobile data, then try again.</string>
+    <string name="ben_error_unknown_host_title">Can\'t find this site</string>
+    <string name="ben_error_unknown_host_message">Check the address for typos. The site may have moved or no longer exist.</string>
+    <string name="ben_error_no_answer_title">Can\'t reach this site</string>
+    <string name="ben_error_no_answer_message">The site took too long to answer or refused the connection. It may be down for a moment.</string>
+    <string name="ben_error_insecure_title">This connection isn\'t secure</string>
+    <string name="ben_error_insecure_message">Ben stopped loading this site because its security certificate can\'t be trusted. Someone could be pretending to be the site.</string>
+    <string name="ben_error_bad_address_title">Ben can\'t open this address</string>
+    <string name="ben_error_bad_address_message">The address isn\'t one a browser can open. Check it for typos.</string>
+    <string name="ben_error_redirect_title">This page keeps redirecting</string>
+    <string name="ben_error_redirect_message">The site is sending Ben round in a loop. Clearing its cookies and site data may fix it.</string>
+    <string name="ben_error_crashed_title">This page crashed</string>
+    <string name="ben_error_crashed_message">Something went wrong while showing this page.</string>
+    <string name="ben_error_harmful_title">This site may be harmful</string>
+    <string name="ben_error_harmful_message">This site is known for phishing or harmful software, so Ben didn\'t open it.</string>
+    <string name="ben_error_other_title">Can\'t open this page</string>
+    <string name="ben_error_other_message">Something went wrong while loading it.</string>
 </resources>

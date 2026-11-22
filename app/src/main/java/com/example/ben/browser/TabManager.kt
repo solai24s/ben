@@ -10,6 +10,7 @@ import com.example.ben.data.archive.ArchiveEntry
 import com.example.ben.data.tabs.TabEntity
 import com.example.ben.engine.BenHelper
 import com.example.ben.engine.Downloads
+import com.example.ben.engine.ErrorPages
 import com.example.ben.engine.TabThumbnails
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +56,7 @@ class TabManager(
     private val alwaysOpenAppLinks: () -> Boolean,
     private val externalApps: ExternalApps,
     private val downloads: Downloads,
+    private val errorPages: ErrorPages,
 ) {
     private val tabDao = database.tabDao()
     private val archiveDao = database.archiveDao()
@@ -258,6 +260,7 @@ class TabManager(
         onCloseRequest = { close(it.id) },
         linkAction = ::linkAction,
         onDownload = downloads::save,
+        errorPage = errorPages::uriFor,
     )
 
     /**
@@ -305,11 +308,12 @@ class TabManager(
             }
             launch {
                 tab.state
-                    .map { it.url to it.title }
+                    .map { Triple(it.url, it.title, it.isError) }
                     .distinctUntilChanged()
                     .drop(1) // the starting value (blank, or restored from the database)
-                    .filter { (url, _) -> url.startsWith("https://") || url.startsWith("http://") }
-                    .collect { (url, title) -> historyDao.recordVisit(url, title, System.currentTimeMillis()) }
+                    // Pages that failed to load (Ben's error page) aren't visits.
+                    .filter { (url, _, isError) -> !isError && (url.startsWith("https://") || url.startsWith("http://")) }
+                    .collect { (url, title, _) -> historyDao.recordVisit(url, title, System.currentTimeMillis()) }
             }
         }
     }

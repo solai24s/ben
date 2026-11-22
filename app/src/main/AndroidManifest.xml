@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- The error page tells "you're offline" apart from "no such site" (engine/ErrorPages.kt).
+         GeckoView declares it too; listed here so Ben doesn't depend on that. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- Lets Ben find the phone's voice-typing app for the search card's mic button. -->
     <queries>
         <intent>

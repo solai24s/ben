@@ -14,6 +14,7 @@ import com.example.ben.data.pins.PinEntity
 import com.example.ben.data.settings.AppPrefs
 import com.example.ben.data.settings.Languages
 import com.example.ben.engine.Downloads
+import com.example.ben.engine.ErrorPages
 import com.example.ben.engine.GeckoEngine
 import com.example.ben.engine.TabThumbnails
 import com.example.ben.engine.UBlock
@@ -68,6 +69,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         alwaysOpenAppLinks = { appPrefs.current.alwaysOpenAppLinks },
         externalApps = ExternalApps(application),
         downloads = Downloads(application) { _messages.tryEmit(it) },
+        errorPages = ErrorPages(application),
     )
 
     val tabs: StateFlow<List<BrowserTab>> = tabManager.tabs

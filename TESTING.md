@@ -446,3 +446,12 @@ Checked by Claude over adb in Mono light/dark, Sunset light and Midnight dark (s
 - [ ] App Settings > Customisation: the Haptic feedback and Status bar descriptions show in full (wrapped onto a second line), no "…".
 - [ ] Find: type a word quickly (or paste one): the count is right (e.g. 2/5), not a red 0/0. ⌄ / ⌃ tapped straight after typing move through the new word's matches.
 - [ ] With TalkBack on, a theme circle is read once ("Mono theme, selected"), not "Mono theme… Mono".
+
+## Phase 10, step 2: edge cases + error page (v1.75)
+Claude checked over adb: unknown site, expired certificate (expired.badssl.com), Try again, rotation both ways, Ben killed in the background then reopened (tabs restored, 0.84s to first frame), long titles (cut with "…" everywhere).
+- [ ] **Offline** (not checked, it needs airplane mode): turn on airplane mode, open a site: "You're offline" with a no-Wi-Fi icon. Turn it off and tap **Try again**: the site loads.
+- [ ] A made-up address (e.g. http://nothing.invalid): "Can't find this site", the site's name, and Try again. In the theme's colours (try light and dark).
+- [ ] https://expired.badssl.com: "This connection isn't secure" with a lock. (No "continue anyway": GeckoView doesn't allow it from an app's page.)
+- [ ] Pages that failed (and Try again on them) don't appear in History. Once the site loads, it does.
+- [ ] The tab switcher shows the error page's title ("Can't find this site") on the card.
+- [ ] Downloads from a site you're signed into (e.g. a file from your mail) still save.
