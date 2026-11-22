@@ -390,3 +390,8 @@ Open 3+ tabs first.
 - [ ] Haptic feedback off: no vibration anywhere in Ben (+, toggles, switcher ticks, swipes, long-press…). On again: they're back.
 - [ ] Status bar on: the clock, battery and notification icons stay at the top (no more full screen); they're dark on light pages / light on dark ones. Off: full screen again (swipe down from the top edge to peek).
 - [ ] Both choices are kept after closing and reopening Ben.
+
+## Ben's icon and switcher background (v1.64)
+- [ ] The app icon is Ben's mark (the "b" with the "e" inside) in your wallpaper's colours on a light tint of them. Change the wallpaper: the icon follows (the launcher may need a moment or a restart).
+- [ ] With the launcher's themed icons on, Ben's icon is the same mark in the theme's colour.
+- [ ] Open the tab switcher: the mark is drawn large behind the cards in faint wallpaper-coloured lines, over the usual soft gradient. Check it in light and dark mode.

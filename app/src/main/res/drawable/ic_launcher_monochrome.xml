@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Ben's mark for Android's "Themed icons" (the launcher recolours it from the wallpaper).
+    Same geometry as ic_launcher_foreground.xml, one solid colour.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="33.973"
+        android:translateY="29"
+        android:scaleX="0.037120"
+        android:scaleY="0.037120">
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="48"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M271.351 291.963V24H24V291.963M271.351 291.963V367.122M271.351 291.963H24M271.351 367.122C349.448 319.444 441.197 291.963 539.314 291.963C823.723 291.963 1054.63 522.867 1054.63 807.277C1054.63 993.569 955.559 1156.91 807.277 1247.43M271.351 367.122V807.277M807.277 1247.43C729.18 1295.11 637.431 1322.59 539.314 1322.59C441.197 1322.59 349.448 1295.11 271.351 1247.43M807.277 1247.43V807.277M271.351 1247.43V1322.59H24V291.963M271.351 1247.43V807.277M807.277 807.277C807.277 758.484 794.207 712.719 771.381 673.295C725.021 593.226 638.414 539.314 539.314 539.314C440.214 539.314 353.607 593.226 307.247 673.295C284.421 712.719 271.351 758.484 271.351 807.277M807.277 807.277C807.277 847.786 798.269 886.208 782.148 920.646C739.414 1011.94 646.698 1075.24 539.314 1075.24C431.93 1075.24 339.214 1011.94 296.48 920.646C280.359 886.208 271.351 847.786 271.351 807.277M307.247 673.295H771.381M782.148 920.646H296.48" />
+    </group>
+</vector>
