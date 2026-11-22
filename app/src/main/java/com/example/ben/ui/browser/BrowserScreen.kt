@@ -1,5 +1,7 @@
 package com.example.ben.ui.browser
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalConfiguration
 import com.example.ben.ui.theme.BenMotion
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberUpdatedState
@@ -118,6 +120,8 @@ fun BrowserScreen(
     var openingSwitcher by remember { mutableStateOf(false) }
     var closeSwitcherWhenCovered by remember { mutableStateOf(false) }
     var geckoView by remember { mutableStateOf<GeckoView?>(null) }
+    // Swiping the bottom bar sideways changes tab (Arc).
+    val barSwipe = rememberBarSwipe()
     var pageBounds by remember { mutableStateOf<Rect?>(null) }
     var settingsStack by rememberSaveable { mutableStateOf(emptyList<SettingsScreen>()) }
 
@@ -291,6 +295,7 @@ fun BrowserScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+            BarSwipeOverlay(barSwipe, viewModel.thumbnails)
         }
 
         if (noTabs) EasterEggPage()
@@ -332,7 +337,24 @@ fun BrowserScreen(
                     onNewSearch = { openSearch(SearchMode.NewSearch) },
                     onOpenPageMenu = { menuOpen = true },
                     onOpenSettings = ::openSettings,
-                    modifier = Modifier.onSizeChanged { barHeightPx = it.height },
+                    modifier = Modifier
+                        .onSizeChanged { barHeightPx = it.height }
+                        .barSwipe(
+                            swipe = barSwipe,
+                            enabled = activeTab != null && !homeLike && !overlayOpen && barVisible,
+                            width = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() },
+                            onStart = { barSwipe.start(tabs, activeTab?.id) },
+                            onSwitch = viewModel::openTab,
+                            // Keep the picture up until the page view shows the new tab (max 0.7s).
+                            awaitShown = {
+                                val target = viewModel.activeTab.value?.session
+                                var waited = 0
+                                while (waited < 700 && (geckoView?.session !== target || geckoView?.tag != null)) {
+                                    delay(16)
+                                    waited += 16
+                                }
+                            },
+                        ),
                 )
             }
         }

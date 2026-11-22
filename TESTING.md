@@ -334,3 +334,10 @@ Open 4+ tabs first.
 - [ ] The dim layer behind the search card / page menu is a little darker (Arc's).
 - [ ] Find slides up and away with no bounce; App Settings screens slide with no bounce.
 - [ ] The search card and the page menu still bounce as before.
+
+## Swipe the bottom bar to change tab (v1.55, switch-over item 5)
+Open 3+ tabs first.
+- [ ] Drag the bottom bar to the right: the page dims and the next older tab's picture slides in from the left, small with rounded corners, growing to full size past halfway. Let go after a flick (or past about a third): that tab opens. Let go early: it slides back.
+- [ ] Drag to the left: the next newer tab comes in from the right. On the newest tab, dragging left does nothing (no tab there); on the oldest, dragging right does nothing.
+- [ ] Two quick swipes to the right flip between your two latest tabs (Arc does this too).
+- [ ] Tapping the bar's buttons still works; the swipe doesn't work while the bar is hidden, in the switcher or with a card open.
