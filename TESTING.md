@@ -361,3 +361,10 @@ Open 3+ tabs first.
 - [ ] After changing tab some other way (switcher, new tab), the bar swipe starts again from the most recent order.
 - [ ] Long-press a link: a short vibration, and the menu opens right where your finger is, with rounder corners.
 - [ ] Long-press a plain image (not a link): the menu shows only Download image.
+
+## Arc touches: pin pulse, + tap, not secure, bar fade, Find (v1.60, part of switch-over item 8)
+- [ ] Pin a page from the page menu: when the menu closes, + is settling back from a slight swell (it grows to 1.2x and eases back over a second).
+- [ ] Press +: a short tap of vibration.
+- [ ] Open an http:// page (e.g. http://neverssl.com): a small red warning mark sits on top of ^. https pages: no mark.
+- [ ] Scroll down: the bar fades as it slides away; scroll up: it fades back in.
+- [ ] Find: a thin outline instead of a shadow, 16dp from the left, right and bottom; the "x/y" count is light grey (red when nothing is found).

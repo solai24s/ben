@@ -1,5 +1,6 @@
 package com.example.ben.ui.menu
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -99,12 +100,14 @@ fun FindPill(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    // Arc: 16dp from the left, right and bottom.
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                     .fillMaxWidth()
                     .height(56.dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shadowElevation = 6.dp,
+                // Arc: a thin outline instead of a shadow.
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
             ) {
                 Row(
                     modifier = Modifier.padding(start = 20.dp, end = 4.dp),
@@ -138,7 +141,8 @@ fun FindPill(
                         Text(
                             text = stringResource(R.string.find_count, find.current, find.total),
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (find.total == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            // Arc: the count in a light grey (30% text); no matches stays red.
+                            color = if (find.total == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
                             modifier = Modifier.padding(horizontal = 8.dp),
                         )
                     }

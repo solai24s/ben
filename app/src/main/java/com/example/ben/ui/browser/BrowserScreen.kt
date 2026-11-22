@@ -128,6 +128,8 @@ fun BrowserScreen(
     val barSwipe = rememberBarSwipe()
     // Where the finger last went down on the page (the long-press menu opens there).
     var lastTouch by remember { mutableStateOf<Offset?>(null) }
+    // + pulses when a page gets pinned (Arc: up to 1.2 on its spring, back over 1s).
+    val plusPulse = remember { Animatable(1f) }
     var pageBounds by remember { mutableStateOf<Rect?>(null) }
     var settingsStack by rememberSaveable { mutableStateOf(emptyList<SettingsScreen>()) }
 
@@ -366,8 +368,14 @@ fun BrowserScreen(
                     onNewSearch = { openSearch(SearchMode.NewSearch) },
                     onOpenPageMenu = { menuOpen = true },
                     onOpenSettings = ::openSettings,
+                    plusScale = { plusPulse.value },
+                    insecure = activeTab != null && !homeLike && page.url.startsWith("http://"),
                     modifier = Modifier
                         .onSizeChanged { barHeightPx = it.height }
+                        // The bar fades as it hides on scroll (Arc).
+                        .graphicsLayer {
+                            alpha = if (barHeightPx > 0) 1f - (barOffsetPx.value / barHeightPx).coerceIn(0f, 1f) else 1f
+                        }
                         // No tab on that side: the bar itself moves and springs back.
                         .graphicsLayer { translationX = barSwipe.edge.value }
                         .barSwipe(
@@ -414,7 +422,15 @@ fun BrowserScreen(
                         }
                     },
                     reload = { viewModel.reload() },
-                    togglePin = viewModel::togglePin,
+                    togglePin = {
+                        if (!isPinned) {
+                            scope.launch {
+                                plusPulse.animateTo(1.2f, BenMotion.arc())
+                                plusPulse.animateTo(1f, BenMotion.tween(durationMillis = 1000))
+                            }
+                        }
+                        viewModel.togglePin()
+                    },
                     find = {
                         menuOpen = false
                         findText = ""

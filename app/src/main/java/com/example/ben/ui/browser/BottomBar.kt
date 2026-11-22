@@ -1,5 +1,8 @@
 package com.example.ben.ui.browser
 
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.offset
+import com.example.ben.ui.common.rememberHaptics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -51,7 +54,10 @@ fun BottomBar(
     onOpenPageMenu: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    plusScale: () -> Float = { 1f },
+    insecure: Boolean = false,
 ) {
+    val haptics = rememberHaptics()
     var heightPx by remember { mutableIntStateOf(0) }
     // Only recomposes when crossing the halfway point, not every animation frame.
     val inSwitcher by remember { derivedStateOf { switcherProgress() > 0.5f } }
@@ -103,6 +109,19 @@ fun BottomBar(
                         contentDescription = stringResource(R.string.page_menu),
                         modifier = Modifier.size(SideIconSize),
                     )
+                    // The page isn't secure (http): a small marker on top of ^, like Arc.
+                    if (insecure) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_not_secure),
+                            contentDescription = stringResource(R.string.not_secure),
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 2.dp)
+                                .offset(x = 12.dp)
+                                .size(12.dp),
+                        )
+                    }
                 }
 
                 BarButton(
@@ -125,9 +144,17 @@ fun BottomBar(
                         .align(Alignment.Center)
                         .width(PillWidth)
                         .height(PillHeight)
+                        // Pulses when a page is pinned (Arc).
+                        .graphicsLayer {
+                            scaleX = plusScale()
+                            scaleY = plusScale()
+                        }
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                        .clickable(onClick = onNewSearch),
+                        .clickable {
+                            haptics.keyboardTap() // Arc taps on +
+                            onNewSearch()
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -148,7 +175,7 @@ private fun BarButton(
     clickable: Boolean,
     label: String,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+    content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
         modifier = modifier
