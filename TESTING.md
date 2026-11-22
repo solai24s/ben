@@ -403,3 +403,17 @@ Open 3+ tabs first.
 - [ ] Change the phone's own dark mode (quick settings): Ben doesn't change.
 - [ ] Close Ben fully and reopen: it keeps your choice, with no flash of the other look.
 - [ ] Force Dark (Site Settings) only darkens pages while Ben's Dark mode is on.
+
+## Themes, Phase T1: theme engine + circles (v1.68)
+The Dark mode switch above is replaced by Mode (System / Light / Dark).
+- [ ] App Settings > Customisation shows Mode (System · Light · Dark), then Themes (7 circles, 4 per row), then General (Haptic feedback, Status bar).
+- [ ] Your old Dark mode choice carried over (Dark is selected), and Dynamic is selected.
+- [ ] Dynamic looks exactly like Ben before this build (search card, bottom bar, page menu, switcher background, loading bar, settings).
+- [ ] Tap each circle: the whole app changes colour with a soft fade, with no flicker or reload of the page. A light tick on each tap.
+- [ ] Each circle shows a dark left half (background), a card colour top right and an accent bottom right; in Light mode every circle redraws in its light colours.
+- [ ] Selected circle: a ring in the accent colour springs in, and its name is bold and coloured.
+- [ ] Light / Dark: switches at once (fade), and the page stays where it was (no reload). Websites with their own dark look follow too.
+- [ ] System: toggle the phone's dark mode in quick settings while Ben is open; Ben follows live.
+- [ ] Open the tab switcher and the empty page (close all tabs) in a few families: the gradient is soft, not loud. The empty page's mark keeps its Material You colours in every theme.
+- [ ] Close Ben fully and reopen: same theme and mode, no flash of another theme.
+- [ ] Gesture bar / navigation icons are readable in Light themes.

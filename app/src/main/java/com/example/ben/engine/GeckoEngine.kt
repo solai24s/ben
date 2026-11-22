@@ -1,5 +1,6 @@
 package com.example.ben.engine
 
+import com.example.ben.theme.ThemeMode
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import com.example.ben.data.SitePrefs
@@ -56,8 +57,9 @@ object GeckoEngine {
             .contentBlocking(contentBlocking)
             // Preferred languages, sent to websites (SPEC_PART2 §6).
             .locales(Languages.ordered(appPrefs.current).toTypedArray())
-            // Light/dark for websites (prefers-color-scheme) follows Ben's Dark mode, not the phone.
-            .preferredColorScheme(colorScheme(appPrefs.current.darkMode))
+            // Light/dark for websites (prefers-color-scheme) follows Ben's Mode (Customisation):
+            // Light, Dark, or the phone's setting for System.
+            .preferredColorScheme(colorScheme(appPrefs.current.themeMode))
             // Page and extension console messages go to logcat in debug builds only (on the phone).
             .consoleOutput(appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
             .aboutConfigEnabled(false)
@@ -86,10 +88,10 @@ object GeckoEngine {
                     .drop(1)
                     .collect { runtime.settings.setLocales(it.toTypedArray()) }
             }
-            // Dark mode changed: pages switch their light/dark look.
+            // Mode changed: pages switch their light/dark look.
             scope.launch {
                 appPrefs.settings
-                    .map { it.darkMode }
+                    .map { it.themeMode }
                     .distinctUntilChanged()
                     .drop(1)
                     .collect { runtime.settings.setPreferredColorScheme(colorScheme(it)) }
@@ -97,8 +99,11 @@ object GeckoEngine {
         }
     }
 
-    private fun colorScheme(dark: Boolean) =
-        if (dark) GeckoRuntimeSettings.COLOR_SCHEME_DARK else GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
+    private fun colorScheme(mode: ThemeMode) = when (mode) {
+        ThemeMode.DARK -> GeckoRuntimeSettings.COLOR_SCHEME_DARK
+        ThemeMode.LIGHT -> GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
+        ThemeMode.SYSTEM -> GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM
+    }
 
     private fun setTrackerBlocking(runtime: GeckoRuntime, on: Boolean) {
         runtime.settings.contentBlocking

@@ -13,7 +13,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material3.MaterialTheme
+import com.example.ben.theme.LocalBenExtras
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 val LoadingBarHeight = 3.dp
 
 /**
- * The page-load line (SPEC §7.2): a 3dp gradient (primary → tertiary) that grows with
+ * The page-load line (SPEC §7.2): a 3dp gradient (the theme's loading-bar colours) that grows with
  * GeckoView's progress, with a light shimmer sweeping across it. Fades out when loading ends.
  * It sits on the top edge of whatever bottom UI is showing.
  */
@@ -64,8 +64,8 @@ fun LoadingBar(progress: Int, isLoading: Boolean, modifier: Modifier = Modifier)
         animationSpec = infiniteRepeatable(tween(durationMillis = 1100, easing = LinearEasing)),
         label = "shimmerPosition",
     )
-    val start = MaterialTheme.colorScheme.primary
-    val end = MaterialTheme.colorScheme.tertiary
+    val start = LocalBenExtras.current.loadingBarStart
+    val end = LocalBenExtras.current.loadingBarEnd
 
     Canvas(
         modifier = modifier

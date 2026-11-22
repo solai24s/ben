@@ -21,14 +21,17 @@ import com.example.ben.browser.BrowserViewModel
 import com.example.ben.search.SearchViewModel
 import com.example.ben.settings.SettingsViewModel
 import com.example.ben.ui.browser.BrowserScreen
-import com.example.ben.ui.theme.BenTheme
+import com.example.ben.theme.BenTheme
+import com.example.ben.theme.ThemeMode
+import com.example.ben.engine.GeckoEngine
+import android.content.res.Configuration
 
 /** Ben's only activity. */
 class MainActivity : ComponentActivity() {
 
     companion object {
-        /** The dark mode last handed to Android in this process (null = not yet). */
-        private var appliedDarkMode: Boolean? = null
+        /** The mode last handed to Android in this process (null = not yet). */
+        private var appliedMode: ThemeMode? = null
     }
 
     private val viewModel: BrowserViewModel by viewModels()
@@ -46,19 +49,23 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         applyStatusBar()
         val appPrefs = AppPrefs.get(this)
-        applyDarkMode(appPrefs.current.darkMode)
+        applyNightMode(appPrefs.current.themeMode)
         setContent {
             val settings by appPrefs.settings.collectAsState()
-            BenTheme(darkTheme = settings.darkMode) {
+            BenTheme(
+                mode = settings.themeMode,
+                familyId = settings.themeFamilyId,
+                customJson = settings.customThemesJson,
+            ) {
                 BrowserScreen(viewModel, searchViewModel, settingsViewModel)
             }
         }
-        // Customisation (App Settings): haptic feedback, the status bar and dark mode, applied as
-        // they change.
+        // Customisation (App Settings): haptic feedback, the status bar and the theme mode,
+        // applied as they change.
         lifecycleScope.launch {
             appPrefs.settings.collect { settings ->
                 Haptics.enabled = settings.hapticFeedback
-                applyDarkMode(settings.darkMode)
+                applyNightMode(settings.themeMode)
                 if (settings.showStatusBar != showStatusBar) {
                     showStatusBar = settings.showStatusBar
                     applyStatusBar()
@@ -86,17 +93,27 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * App Settings > Customisation > Dark mode, independent of the phone: Android's per-app night
-     * mode (it remembers it across restarts), so Ben's resources, its window and the engine all
-     * see Ben's choice. Asked once per change; if the screen's look differs, Android rebuilds the
-     * screen (as it does for a phone theme change), and Compose already shows the right colours.
+     * App Settings > Customisation > Mode: Android's per-app night mode (it remembers it across
+     * restarts, so the launch screen matches): Light, Dark, or AUTO = follow the phone (System).
+     * The activity handles uiMode changes itself (manifest), so nothing is rebuilt: Compose just
+     * crossfades to the new colours and the page stays as it is.
      */
-    private fun applyDarkMode(dark: Boolean) {
-        if (appliedDarkMode == dark) return
-        appliedDarkMode = dark
+    private fun applyNightMode(mode: ThemeMode) {
+        if (appliedMode == mode) return
+        appliedMode = mode
         getSystemService(UiModeManager::class.java).setApplicationNightMode(
-            if (dark) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO,
+            when (mode) {
+                ThemeMode.DARK -> UiModeManager.MODE_NIGHT_YES
+                ThemeMode.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                ThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+            },
         )
+    }
+
+    // Light/dark changed (Ben's Mode or, in System, the phone): tell the engine too.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        GeckoEngine.runtime(this).configurationChanged(newConfig)
     }
 
     // App Settings → Customisation → Status bar. Off (the default) = full screen.

@@ -18,6 +18,7 @@ import com.example.ben.engine.GeckoEngine
 import com.example.ben.engine.TabThumbnails
 import com.example.ben.engine.UBlock
 import com.example.ben.engine.await
+import com.example.ben.theme.isDarkNow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -55,7 +56,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         runtime = GeckoEngine.runtime(application),
         database = database,
         sitePrefs = sitePrefs,
-        isDarkMode = { appPrefs.current.darkMode },
+        isDarkMode = { appPrefs.current.themeMode.isDarkNow(application) },
         thumbnails = thumbnails,
         scope = viewModelScope,
         archiveAfterMs = { appPrefs.current.archiveAfter.millis },

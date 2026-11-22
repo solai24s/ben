@@ -13,6 +13,7 @@ import com.example.ben.data.settings.Languages
 import com.example.ben.data.settings.SearchEngine
 import com.example.ben.engine.GeckoEngine
 import com.example.ben.engine.await
+import com.example.ben.theme.ThemeMode
 import org.mozilla.geckoview.StorageController.ClearFlags
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -49,7 +50,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setHapticFeedback(on: Boolean) = prefs.setHapticFeedback(on)
     fun setShowStatusBar(on: Boolean) = prefs.setShowStatusBar(on)
 
-    fun setDarkMode(on: Boolean) = prefs.setDarkMode(on)
+    fun setThemeMode(mode: ThemeMode) = prefs.setThemeMode(mode)
+    fun setThemeFamily(id: String) = prefs.setThemeFamily(id)
     fun setGlobalSwitch(switch: SiteSwitch, on: Boolean) = prefs.setGlobalSwitch(switch, on)
 
     /**

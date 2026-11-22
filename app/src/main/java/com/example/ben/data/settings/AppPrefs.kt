@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.ben.data.SiteSwitch
+import com.example.ben.theme.ThemeMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -55,7 +56,11 @@ class AppPrefs private constructor(context: Context) {
 
     fun setShowStatusBar(on: Boolean) = change({ copy(showStatusBar = on) }) { it[STATUS_BAR] = on }
 
-    fun setDarkMode(on: Boolean) = change({ copy(darkMode = on) }) { it[DARK_MODE] = on }
+    fun setThemeMode(mode: ThemeMode) = change({ copy(themeMode = mode) }) { it[THEME_MODE] = mode.key }
+
+    fun setThemeFamily(id: String) = change({ copy(themeFamilyId = id) }) { it[THEME_FAMILY] = id }
+
+    fun setCustomThemesJson(json: String) = change({ copy(customThemesJson = json) }) { it[CUSTOM_THEMES] = json }
 
     fun setGlobalSwitch(switch: SiteSwitch, on: Boolean) =
         change({ copy(globalSwitches = globalSwitches + (switch to on)) }) { it[globalKey(switch)] = on }
@@ -81,7 +86,15 @@ class AppPrefs private constructor(context: Context) {
             allowTranslate = p[TRANSLATE] ?: defaults.allowTranslate,
             hapticFeedback = p[HAPTICS] ?: defaults.hapticFeedback,
             showStatusBar = p[STATUS_BAR] ?: defaults.showStatusBar,
-            darkMode = p[DARK_MODE] ?: defaults.darkMode,
+            // Before themes (v1.66) there was a Dark mode switch: if it was ever flipped, keep
+            // that choice as Light or Dark until a mode is picked.
+            themeMode = ThemeMode.fromKey(p[THEME_MODE])
+                ?: p[OLD_DARK_MODE]?.let { if (it) ThemeMode.DARK else ThemeMode.LIGHT }
+                ?: defaults.themeMode,
+            // A missing family falls back to Dynamic when drawn (ThemeRepository.find), without
+            // overwriting the saved id.
+            themeFamilyId = p[THEME_FAMILY] ?: defaults.themeFamilyId,
+            customThemesJson = p[CUSTOM_THEMES] ?: defaults.customThemesJson,
             globalSwitches = SiteSwitch.entries.associateWith { p[globalKey(it)] ?: true },
             languages = p[LANGUAGES]?.split(",")?.filter { it.isNotBlank() } ?: defaults.languages,
             primaryLanguage = p[PRIMARY_LANGUAGE] ?: defaults.primaryLanguage,
@@ -96,7 +109,10 @@ class AppPrefs private constructor(context: Context) {
         private val TRANSLATE = booleanPreferencesKey("allow_translate")
         private val HAPTICS = booleanPreferencesKey("haptic_feedback")
         private val STATUS_BAR = booleanPreferencesKey("show_status_bar")
-        private val DARK_MODE = booleanPreferencesKey("dark_mode")
+        private val OLD_DARK_MODE = booleanPreferencesKey("dark_mode")
+        private val THEME_MODE = stringPreferencesKey("theme_mode")
+        private val THEME_FAMILY = stringPreferencesKey("theme_family_id")
+        private val CUSTOM_THEMES = stringPreferencesKey("custom_themes_json")
         private val LANGUAGES = stringPreferencesKey("languages")
         private val PRIMARY_LANGUAGE = stringPreferencesKey("primary_language")
         private fun globalKey(switch: SiteSwitch) = booleanPreferencesKey("global/" + switch.name)
