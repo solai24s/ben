@@ -48,7 +48,7 @@ import com.example.ben.ui.theme.BenShapes
  *
  * @param morphProgress 0 → 1 while the card grows into the page after submitting (SPEC §5.6):
  *   the rounded corners straighten and the list fades out. Read only while drawing.
- * @param autoOpenKeyboard "Auto-Open Keyboard" setting (default ON; becomes a real setting in Phase 9).
+ * @param autoOpenKeyboard "Auto-Open Keyboard" setting (App Settings; default ON).
  */
 @Composable
 fun SearchCard(

@@ -236,7 +236,7 @@ private fun SearchRow(
 @Composable
 private fun ListFavicon(url: String) = SiteIcon(url = url, size = 24.dp, iconSize = 24.dp, backing = false)
 
-/** Icon for search suggestions. SPEC asks for Google's "G"; a search glass for now. */
+/** Icon for search suggestions: a search glass (SPEC asks for Google's "G"; Ben uses no brand marks). */
 @Composable
 private fun SearchIcon() {
     Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {

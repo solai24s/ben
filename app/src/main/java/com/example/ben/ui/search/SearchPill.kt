@@ -102,7 +102,7 @@ fun SearchPill(
                 Icon(painterResource(R.drawable.ic_mic), stringResource(R.string.voice_search))
             }
         }
-        // SPEC §5.2's second icon (Arc's "eyes") is left out for now. [CONFIRM]
+        // SPEC §5.2's second icon (Arc's "eyes") is left out (Phase 2 [CONFIRM]).
     }
 }
 

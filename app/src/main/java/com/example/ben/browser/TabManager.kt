@@ -68,7 +68,7 @@ class TabManager(
 
     private val _tabs = MutableStateFlow<List<BrowserTab>>(emptyList())
 
-    /** All tabs, in switcher order (by creation; new tabs on the right). */
+    /** All tabs, in the order they were opened. The switcher and the bar swipe sort them most-recently-used first. */
     val tabs: StateFlow<List<BrowserTab>> = _tabs.asStateFlow()
 
     private val activeId = MutableStateFlow<String?>(null)

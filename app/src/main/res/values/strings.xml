@@ -3,7 +3,6 @@
     <string name="back">Back</string>
     <string name="forward">Forward</string>
     <string name="reload">Reload</string>
-    <string name="stop">Stop loading</string>
     <string name="search_hint">Search…</string>
     <string name="new_search">New search</string>
     <string name="voice_search">Voice search</string>

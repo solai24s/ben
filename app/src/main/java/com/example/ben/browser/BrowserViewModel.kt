@@ -161,7 +161,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         _find.value = FindState()
     }
 
-    /** Pins or unpins the current page (stored now; the Pinned grid arrives in Phase 6). */
+    /** Pins or unpins the current page (shown in the search card's Pinned row). */
     fun togglePin() {
         val current = page.value
         if (current.isBlank) return

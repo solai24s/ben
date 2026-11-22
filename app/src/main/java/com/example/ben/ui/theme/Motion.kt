@@ -89,9 +89,11 @@ object BenMotion {
 
     /**
      * For plain timers that stand in for motion (e.g. Clear All's stagger), which Compose doesn't
-     * scale: [ms] at Ben's [speed] and the phone's animation scale (0 with "Remove animations").
+     * scale: [ms] at Ben's [speed], or 0 with "Remove animations". (The exact scale,
+     * ValueAnimator.getDurationScale, needs Android 13; Ben supports 12.)
      */
-    fun delayMs(ms: Float): Long = (ms * speed.duration * ValueAnimator.getDurationScale()).roundToLong()
+    fun delayMs(ms: Float): Long =
+        if (ValueAnimator.areAnimatorsEnabled()) (ms * speed.duration).roundToLong() else 0L
 
     /** What Compose uses when an enter/exit or animate*AsState is given no spec, at Ben's speed. */
     fun <T> default(visibilityThreshold: T? = null): SpringSpec<T> =
