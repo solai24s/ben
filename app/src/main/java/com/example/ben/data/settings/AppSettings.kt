@@ -18,8 +18,6 @@ data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Customisation → Themes: the selected family ("dynamic", a built-in id or a custom UUID). Classic on a fresh install (owner). */
     val themeFamilyId: String = CLASSIC_ID,
-    /** Every custom theme as one JSON string (spec_custom §8); parsed by ThemeRepository. */
-    val customThemesJson: String = "",
     /** Global Site Settings: the default for every site without its own value. All ON. */
     val globalSwitches: Map<SiteSwitch, Boolean> = SiteSwitch.entries.associateWith { true },
     /** Preferred languages as BCP 47 tags ("en-IN"), in order. Empty = the phone's language. */

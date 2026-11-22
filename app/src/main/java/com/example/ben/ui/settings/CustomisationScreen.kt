@@ -34,9 +34,8 @@ fun CustomisationScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         item {
             SettingsGroup(header = stringResource(R.string.themes_header)) {
                 ThemeGrid(
-                    viewModel = viewModel,
                     selectedId = settings.themeFamilyId,
-                    customJson = settings.customThemesJson,
+                    onSelect = viewModel::setThemeFamily,
                 )
             }
         }

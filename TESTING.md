@@ -429,3 +429,9 @@ No theme editor or colour picker (owner skipped spec_custom §11-12): copies kee
 - [ ] Delete: "Delete theme?" with Dismiss / Confirm, then "Theme deleted". Deleting the theme in use switches to Classic and keeps Light/Dark.
 - [ ] Copies, names and the selected copy survive closing and reopening Ben.
 - [ ] Make 20 copies: "+" greys out, and tapping it (or Duplicate) says "Theme limit reached".
+
+## Themes: circles only (v1.70)
+Owner: no "+" circle and no long-press menu; v1.69's T2 list above no longer applies.
+- [ ] Customisation shows exactly 7 circles (Dynamic + 6 built-ins), no "+".
+- [ ] Long-pressing a circle does nothing special (no menu).
+- [ ] Dynamic (first circle) follows the wallpaper: change the phone's wallpaper (and let Android pick colours from it), come back to Ben: the Dynamic circle and, if Dynamic is selected, all of Ben show the new colours.

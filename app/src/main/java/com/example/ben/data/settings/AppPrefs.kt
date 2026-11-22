@@ -60,8 +60,6 @@ class AppPrefs private constructor(context: Context) {
 
     fun setThemeFamily(id: String) = change({ copy(themeFamilyId = id) }) { it[THEME_FAMILY] = id }
 
-    fun setCustomThemesJson(json: String) = change({ copy(customThemesJson = json) }) { it[CUSTOM_THEMES] = json }
-
     fun setGlobalSwitch(switch: SiteSwitch, on: Boolean) =
         change({ copy(globalSwitches = globalSwitches + (switch to on)) }) { it[globalKey(switch)] = on }
 
@@ -94,7 +92,6 @@ class AppPrefs private constructor(context: Context) {
             // A missing family falls back to Classic when drawn (ThemeRepository.resolve),
             // without overwriting the saved id.
             themeFamilyId = p[THEME_FAMILY] ?: defaults.themeFamilyId,
-            customThemesJson = p[CUSTOM_THEMES] ?: defaults.customThemesJson,
             globalSwitches = SiteSwitch.entries.associateWith { p[globalKey(it)] ?: true },
             languages = p[LANGUAGES]?.split(",")?.filter { it.isNotBlank() } ?: defaults.languages,
             primaryLanguage = p[PRIMARY_LANGUAGE] ?: defaults.primaryLanguage,
@@ -112,7 +109,6 @@ class AppPrefs private constructor(context: Context) {
         private val OLD_DARK_MODE = booleanPreferencesKey("dark_mode")
         private val THEME_MODE = stringPreferencesKey("theme_mode")
         private val THEME_FAMILY = stringPreferencesKey("theme_family_id")
-        private val CUSTOM_THEMES = stringPreferencesKey("custom_themes_json")
         private val LANGUAGES = stringPreferencesKey("languages")
         private val PRIMARY_LANGUAGE = stringPreferencesKey("primary_language")
         private fun globalKey(switch: SiteSwitch) = booleanPreferencesKey("global/" + switch.name)

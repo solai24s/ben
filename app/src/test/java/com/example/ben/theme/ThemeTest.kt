@@ -61,20 +61,8 @@ class ThemeTest {
     /** Owner (T1): a missing family shows as Classic (the default); Dynamic only when picked. */
     @Test
     fun missingFamilyIsClassic() {
-        assertEquals(CLASSIC_ID, ThemeRepository.resolve("no-such-id", "")?.id)
-        assertEquals(null, ThemeRepository.resolve(DYNAMIC_ID, ""))
-        assertEquals("forest", ThemeRepository.resolve("forest", "")?.id)
-        assertEquals(CLASSIC_ID, ThemeRepository.shownId("deleted-custom-id", ""))
-    }
-
-    @Test
-    fun aCopyIsCustomWithANewIdAndAShortName() {
-        val forest = BuiltInThemes.first { it.id == "forest" }
-        val copy = ThemeRepository.copyOf(forest, "  A really very long theme name  ")
-        assertFalse(copy.builtIn)
-        assertTrue(copy.id != forest.id)
-        assertEquals(ThemeRepository.MAX_NAME, copy.name.length)
-        assertEquals(forest.light, copy.light)
-        assertEquals(forest.dark, copy.dark)
-    }
-}
+        assertEquals(CLASSIC_ID, ThemeRepository.resolve("no-such-id")?.id)
+        assertEquals(null, ThemeRepository.resolve(DYNAMIC_ID))
+        assertEquals("forest", ThemeRepository.resolve("forest")?.id)
+        assertEquals(CLASSIC_ID, ThemeRepository.shownId("old-custom-id"))
+    }}

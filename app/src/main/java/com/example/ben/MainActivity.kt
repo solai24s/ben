@@ -55,7 +55,6 @@ class MainActivity : ComponentActivity() {
             BenTheme(
                 mode = settings.themeMode,
                 familyId = settings.themeFamilyId,
-                customJson = settings.customThemesJson,
             ) {
                 BrowserScreen(viewModel, searchViewModel, settingsViewModel)
             }

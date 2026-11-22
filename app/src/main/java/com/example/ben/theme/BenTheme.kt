@@ -21,6 +21,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -43,16 +44,17 @@ val LocalBenDark = staticCompositionLocalOf { true }
 fun BenTheme(
     mode: ThemeMode,
     familyId: String,
-    customJson: String,
     content: @Composable () -> Unit,
 ) {
     val dark = mode.isDark(isSystemInDarkTheme())
     val context = LocalContext.current
-    val family = remember(familyId, customJson) { ThemeRepository.resolve(familyId, customJson) }
+    val family = remember(familyId) { ThemeRepository.resolve(familyId) }
     val scheme: ColorScheme
     val extras: BenExtras
     if (family == null) {
-        scheme = dynamicScheme(context, dark)
+        // A new wallpaper arrives as a configuration change: re-read the Material You colours.
+        val configuration = LocalConfiguration.current
+        scheme = remember(dark, configuration) { dynamicScheme(context, dark) }
         extras = dynamicExtrasOf(scheme)
     } else {
         val colors = family.variant(dark)
