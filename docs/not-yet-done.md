@@ -23,8 +23,7 @@ Swept over adb in Mono light/dark, Sunset light and Midnight dark (settings, emp
 Not seen on the phone (owner to check, listed in TESTING.md's regression checklist): pins in the search card in a colour theme, snackbars, Dynamic updating after a wallpaper change.
 
 ## Open after Phase 10 (owner's call)
-- **Bottom bar in light themes is pure white** (the theme's surface), so on white websites it blends into the page and the tab-stack picture is faint. Asked the owner (2026-11-22) whether it should be a light grey there; unanswered, left as is.
-- **Icons**: `res/drawable/ic_*.xml` are still Material Icons (filled); only Pin / Find / Share were redrawn as outlines. Swapping the rest for Material Symbols (outlined) is a look change for the owner to approve.
+- ~~Bottom bar white in light themes~~: light grey since v1.78 (owner). ~~Icons to Material Symbols~~: the owner keeps the current icons.
 - **Offline error page** not seen on the phone (needs airplane mode): in the regression checklist.
 - **Dependency updates** lint offers (AGP 9.5.2, Compose BOM 2026.11.01, lifecycle 2.11.1): not done during polish; update one at a time with a full test pass.
 - **Certificate errors** have no "continue anyway" (GeckoView only allows it from Firefox's privileged pages).

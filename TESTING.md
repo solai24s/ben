@@ -43,6 +43,7 @@ Untick everything and go through it on the phone. Do it once in a dark theme and
 - [ ] Flick a card up to close it (it goes to the Archive); the neighbour slides in. A slow drag springs back.
 - [ ] Clear All throws the visible cards, then all tabs close and the empty page shows.
 - [ ] + and the settings gear work from the switcher and the empty page; + has a visible pill in light themes.
+- [ ] Light themes: the bottom bar is light grey with a white +, separate from white pages.
 
 ### Errors and edge cases
 - [ ] A made-up address shows "Can't find this site" with Try again, in the theme's colours. Airplane mode shows "You're offline". expired.badssl.com shows "This connection isn't secure".
@@ -538,3 +539,7 @@ Claude measured over adb (debug build):
 To check yourself:
 - [ ] Settings > Accessibility > Remove animations ON: everything in Ben is instant (switcher, search card, page menu, settings screens, theme change). Clear All empties at once. Then turn it back off.
 - [ ] Haptics you can feel: nothing buzzes twice for one action.
+
+### Light grey bar; History only for loaded pages (v1.78-1.79)
+- [ ] Light mode (any theme): the bottom bar is a light grey with a white + pill; on white websites the bar is clearly separate. Dark mode looks as before.
+- [ ] Open a made-up address (http://nothing.invalid), close Ben fully and reopen it: the address is still not in History. Normal pages still appear in History.

@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.lerp
+import com.example.ben.theme.LocalBenDark
 import com.example.ben.theme.LocalBenExtras
 import com.example.ben.theme.contrast
 import androidx.compose.ui.graphics.graphicsLayer
@@ -71,7 +72,11 @@ fun BottomBar(
     // themes the bar's grey is almost the gradient's, and the pill vanished).
     val scheme = MaterialTheme.colorScheme
     val gradientEnd = LocalBenExtras.current.gradientEnd
-    val pillOnBar = scheme.surfaceContainerHighest
+    // Light themes: a light grey bar with a white + (like Arc's #ECECEE / #FFFFFF), so the bar
+    // stands apart from white websites (owner, 2026-11-22). Dark themes: as before.
+    val dark = LocalBenDark.current
+    val barColor = if (dark) scheme.surfaceContainer else lerp(scheme.surfaceContainerHigh, scheme.surfaceContainerHighest, 0.5f)
+    val pillOnBar = if (dark) scheme.surfaceContainerHighest else scheme.surfaceContainer
     val pillOnGradient = remember(scheme, gradientEnd) {
         listOf(scheme.surfaceContainerHighest, scheme.surfaceContainer).maxBy { contrast(it, gradientEnd) }
     }
@@ -86,7 +91,7 @@ fun BottomBar(
                 modifier = Modifier
                     .matchParentSize()
                     .then(slideDown)
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
+                    .background(barColor),
             )
             Box(
                 modifier = Modifier

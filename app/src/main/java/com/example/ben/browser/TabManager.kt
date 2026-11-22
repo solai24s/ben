@@ -307,13 +307,15 @@ class TabManager(
                     .collect { tabDao.upsert(it) }
             }
             launch {
+                // A visit counts once the page has finished loading without an error (later title or
+                // address changes, e.g. on single-page sites, count too). Recording mid-load let
+                // pages that then failed (Ben's error page) slip into History with no title.
                 tab.state
-                    .map { Triple(it.url, it.title, it.isError) }
+                    .map { Visit(it.url, it.title, settled = !it.isLoading && !it.isError) }
                     .distinctUntilChanged()
                     .drop(1) // the starting value (blank, or restored from the database)
-                    // Pages that failed to load (Ben's error page) aren't visits.
-                    .filter { (url, _, isError) -> !isError && (url.startsWith("https://") || url.startsWith("http://")) }
-                    .collect { (url, title, _) -> historyDao.recordVisit(url, title, System.currentTimeMillis()) }
+                    .filter { it.settled && (it.url.startsWith("https://") || it.url.startsWith("http://")) }
+                    .collect { historyDao.recordVisit(it.url, it.title, System.currentTimeMillis()) }
             }
         }
     }
@@ -341,3 +343,6 @@ class TabManager(
         const val SAVE_DELAY_MS = 300L
     }
 }
+
+/** What History needs from a tab's page: [settled] = loaded, and not Ben's error page. */
+private data class Visit(val url: String, val title: String, val settled: Boolean)
