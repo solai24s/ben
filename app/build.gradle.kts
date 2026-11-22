@@ -1,7 +1,19 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+}
+
+// The release signing key lives OUTSIDE the project (never committed): by default in
+// <home>/.ben-signing/keystore.properties (storeFile, storePassword, keyAlias, keyPassword).
+// Another location can be given with -PbenSigning=<path to keystore.properties>.
+val signingProps: Properties? = run {
+    val path = (findProperty("benSigning") as String?)
+        ?: "${System.getProperty("user.home")}/.ben-signing/keystore.properties"
+    val file = File(path)
+    if (file.isFile) Properties().apply { file.inputStream().use { load(it) } } else null
 }
 
 android {
@@ -31,11 +43,35 @@ android {
         }
     }
 
+    signingConfigs {
+        if (signingProps != null) {
+            create("release") {
+                storeFile = File(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (signingProps != null) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                logger.warn("Ben: no signing key found (see app/build.gradle.kts); the release APK will be unsigned.")
+            }
+            // -PreleaseTest: installs next to the everyday Ben as "com.example.ben.releasetest"
+            // (a different key can't update the debug build, and uninstalling it would wipe its data).
+            if (hasProperty("releaseTest")) {
+                applicationIdSuffix = ".releasetest"
+                versionNameSuffix = "-test"
+            }
+            // R8 shrinks and optimises the whole app. Libraries bring their own keep rules
+            // (GeckoView, Room, Compose); Ben's own are in src/main/keepRules/. (The template's
+            // packageScope = androidx/kotlin only crashed at start: IllegalAccessError in kotlin.sequences.)
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }

@@ -1,0 +1,5 @@
+# Ben's own R8 keep rules (release builds). Libraries ship theirs.
+
+# Readable crash traces in release builds (file names and line numbers).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
