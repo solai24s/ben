@@ -11,6 +11,6 @@ Until then, every item keeps Ben's current springs and only takes Arc's *logic* 
 
 | Item | Arc's motion | Ben keeps |
 |---|---|---|
-| 1. Close a tab (v1.48, ported from Arc) | Spring back: default spring (no bounce). | Spring back 0.7 / MediumLow (`SpringBack` in SwipeToClose.kt). The throw and the slot already use Arc's default spring. |
+| Tab switcher (v1.51) | — | **Done the Arc way**: the owner chose Arc's springs for the switcher rebuild. All in `ui/switcher/SwitcherMotion.kt`, with Ben's old bouncy values in comments to switch back. |
 
 If this is picked up, also update the motion rule in CLAUDE.md ("springs with a slight bounce").

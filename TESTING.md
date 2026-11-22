@@ -293,3 +293,15 @@ Not tried on the phone yet: everything below needs your eyes.
 - [ ] 1.46-1.49 never closed a tab: the release code used the card's position from before the switcher had placed it (missing), so it snapped the card straight back. Now: flick a card up and it closes.
 - [ ] Let go without a flick: it closes only if dragged past half the screen; otherwise it springs back with a bounce (no instant snap).
 - [ ] Clear All Tabs still works.
+
+## Tab switcher rebuilt from Arc's code (v1.51)
+Open 4+ tabs first.
+- [ ] Opening the switcher: the page shrinks into its card quickly with no bounce, with a small tap of vibration halfway. The card shows only the page (no coloured strip on top), with 22dp corners; the neighbours peek in at the sides.
+- [ ] Order: the current tab is the rightmost card; older tabs go to the left. Open an older tab, come back to the switcher: it's now the rightmost.
+- [ ] Every card has its title centred above it, in grey.
+- [ ] Scroll: a flick coasts across several cards and settles one in the centre with no bounce. A light tick each time a card passes the centre.
+- [ ] Tap a card: the carousel scrolls to it, it grows to full screen (the neighbours are pushed off the sides, the strip appears at the top), and the page is there.
+- [ ] Drag the centred card down slowly: it zooms with your finger. Let go before halfway: back to the carousel. Past halfway: the tab opens.
+- [ ] Flick any card up, including a peeking side card: it flies off and its gap closes. Clear All Tabs then appears (a plain button, no pill behind it) and removes every tab at once.
+- [ ] Tap empty space, or press Back: the most recent tab opens.
+- [ ] Closing the last tab still shows Ben's empty page; the bar and background look as before.

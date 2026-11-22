@@ -15,7 +15,7 @@ object BenShapes {
     val sheet = 44.dp * ROUNDNESS
 
     /** Tab switcher cards. */
-    val tabCard = 40.dp * ROUNDNESS
+    val tabCard = 22.dp * ROUNDNESS
 
     /** Grouped rows: menu rows, Site Settings, App Settings groups, the action button row. */
     val group = 30.dp * ROUNDNESS

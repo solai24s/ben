@@ -13,6 +13,9 @@ class Haptics(private val view: View) {
     fun medium() = view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
     fun longPress() = view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
 
+    /** A short tap (Arc: the switcher zoom crossing halfway). */
+    fun keyboardTap() = view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+
     /** A crisp tick (the Pin bounce). */
     fun tick() = view.performHapticFeedback(
         if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_TICK else HapticFeedbackConstants.CLOCK_TICK,
