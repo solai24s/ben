@@ -24,6 +24,7 @@ What's left (adjusted for what the owner kept: 8 circles, no custom themes, no e
 - Visit every screen in all 8 families (Dynamic, Classic, Sunset, Blush, Midnight, Forest, Lavender, Mono), light and dark, and fix anything unreadable or wrongly coloured: easter-egg page, search card (pins, History rows, suggestions), bottom bar, loading bar, page menu, Find pill, Site Settings, tab switcher + Clear All, App Settings and every sub-screen, Archive, every dialog and snackbar, the long-press link menu.
 - Navigation-bar icon colour (set from the theme background in `theme/BenTheme.kt`; check it on what's really behind the gesture bar), status-bar icons when the status bar is shown.
 - "Remove animations" makes theme changes instant (they use `BenMotion.tween(300)`).
-- Screen-reader labels on the circles and the Mode switch.
+- ~~Screen-reader labels on the circles and the Mode switch.~~ Done v1.72 (circles read once; Mode's segments are text buttons).
+- Sweep progress (v1.72, adb screenshots): Mono light/dark, Sunset light, Midnight dark checked on settings, empty page, search card, page menu, Site Settings, Find, link menu, switcher, Archive, Clear Browsing Data dialog. Fixed: + pill invisible on the light gradient, cut-off settings descriptions. Not yet seen: pins in the search card (no pins on the phone), snackbars, Languages/Search Engines screens in a colour theme.
 - Not yet seen on the phone: Dynamic updating live after a wallpaper change; Mono in light mode, in the switcher and on the empty page.
 - Unit tests: only the ones still relevant (contrast/derivation/mode already exist; no custom-theme JSON any more).

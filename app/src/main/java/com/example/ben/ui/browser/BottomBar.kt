@@ -26,6 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.lerp
+import com.example.ben.theme.LocalBenExtras
+import com.example.ben.theme.contrast
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
@@ -62,6 +66,15 @@ fun BottomBar(
     // Only recomposes when crossing the halfway point, not every animation frame.
     val inSwitcher by remember { derivedStateOf { switcherProgress() > 0.5f } }
     val slideDown = Modifier.graphicsLayer { translationY = switcherProgress() * heightPx }
+    // The + pill sits on the grey bar over a page, but on the bare gradient in the switcher and on
+    // the empty page. There it takes whichever pill grey stands out more from the gradient (in light
+    // themes the bar's grey is almost the gradient's, and the pill vanished).
+    val scheme = MaterialTheme.colorScheme
+    val gradientEnd = LocalBenExtras.current.gradientEnd
+    val pillOnBar = scheme.surfaceContainerHighest
+    val pillOnGradient = remember(scheme, gradientEnd) {
+        listOf(scheme.surfaceContainerHighest, scheme.surfaceContainer).maxBy { contrast(it, gradientEnd) }
+    }
 
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Box(
@@ -150,7 +163,7 @@ fun BottomBar(
                             scaleY = plusScale()
                         }
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .drawBehind { drawRect(lerp(pillOnBar, pillOnGradient, switcherProgress())) }
                         .clickable {
                             haptics.keyboardTap() // Arc taps on +
                             onNewSearch()

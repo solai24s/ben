@@ -35,6 +35,11 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.TranslationsController.RuntimeTranslation
 
@@ -113,6 +118,21 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     val find: StateFlow<FindState> = _find.asStateFlow()
     private var findJob: Job? = null
 
+    // The engine answers finds one at a time: a new find sent while one is still running made the
+    // newest answer come back as 0/0 (fast typing or pasting). So finds queue up here, each waits
+    // for the engine's answer even if a newer one cancels it, and only the newest is shown.
+    private val findLock = Mutex()
+
+    // [replace]: a newly typed text replaces any queued find; ⌄ / ⌃ queue behind it instead.
+    private fun runFind(tab: BrowserTab, text: String?, backwards: Boolean = false, replace: Boolean = true) {
+        if (replace) findJob?.cancel()
+        findJob = viewModelScope.launch {
+            val result = findLock.withLock { withContext(NonCancellable) { tab.find(text, backwards) } }
+            ensureActive()
+            _find.value = FindState.of(result)
+        }
+    }
+
     /** Searches the current page as the user types in the Find pill. Empty text clears it. */
     fun findInPage(text: String) {
         val tab = activeTab.value ?: return
@@ -122,19 +142,14 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             _find.value = FindState()
             return
         }
-        findJob = viewModelScope.launch {
-            _find.value = FindState.of(tab.find(text))
-        }
+        runFind(tab, text)
     }
 
     /** ⌄ / ⌃ in the Find pill: the next or previous match (wraps around). */
     fun findAgain(backwards: Boolean) {
         val tab = activeTab.value ?: return
         if (!_find.value.searched) return
-        findJob?.cancel()
-        findJob = viewModelScope.launch {
-            _find.value = FindState.of(tab.find(null, backwards))
-        }
+        runFind(tab, null, backwards, replace = false)
     }
 
     /** ✕ in the Find pill: removes the highlights. */

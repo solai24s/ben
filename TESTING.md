@@ -439,3 +439,10 @@ Owner: no "+" circle and no long-press menu; v1.69's T2 list above no longer app
 ## Themes: Mono (v1.71)
 - [ ] An 8th circle, Mono, sits last (two full rows of 4). It's grey in every part.
 - [ ] Pick Mono: all of Ben turns black/grey/white (dark) or white/grey/near-black (light), including switches, the selected Mode segment, the loading bar, the switcher background and the empty page's mark. Only delete/clear warnings stay red.
+
+## Phase 10, step 1: colour sweep fixes (v1.72)
+Checked by Claude over adb in Mono light/dark, Sunset light and Midnight dark (settings, empty page, search card, page, page menu, Site Settings, Find, link menu, switcher, Archive, Clear Browsing Data + its dialog).
+- [ ] Light mode (any theme): the **+** pill is clearly visible on the empty page and in the tab switcher (it used to vanish into the background). Over a page it looks as before.
+- [ ] App Settings > Customisation: the Haptic feedback and Status bar descriptions show in full (wrapped onto a second line), no "…".
+- [ ] Find: type a word quickly (or paste one): the count is right (e.g. 2/5), not a red 0/0. ⌄ / ⌃ tapped straight after typing move through the new word's matches.
+- [ ] With TalkBack on, a theme circle is read once ("Mono theme, selected"), not "Mono theme… Mono".
