@@ -276,3 +276,7 @@ Not tried on the phone yet: everything below needs your eyes.
 - [ ] Close the last card on the right: the left neighbour slides in. Close the only tab: the Easter egg page shows as before.
 - [ ] Throw a card and tap the next card straight away: it opens, and the thrown tab is gone from the switcher next time.
 - [ ] Clear All Tabs still appears after the first close and still works.
+
+## Search card on a cold start (v1.47)
+- [ ] Swipe Ben away from Recents, open it again: the search card shows Pinned at the top (tiles fully visible), then History. Nothing pokes out to the right of the search pill.
+- [ ] Same after a phone restart.

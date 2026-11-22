@@ -18,10 +18,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,7 +71,17 @@ fun SearchCardList(
     // The pin showing its ✕ badge (after a long-press), if any.
     var removing by remember { mutableStateOf<String?>(null) }
 
+    // On a cold start History loads a moment before the pins. The list keeps its top item in
+    // place, so the Pinned row would be added above it, out of sight under the pill. Show the
+    // top of the list when Pinned appears.
+    val listState = rememberLazyListState()
+    val hasPins = pins.isNotEmpty()
+    LaunchedEffect(hasPins) {
+        if (hasPins) listState.requestScrollToItem(0)
+    }
+
     LazyColumn(
+        state = listState,
         modifier = modifier,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topPadding + 8.dp, bottom = 12.dp),
         overscrollEffect = null,
