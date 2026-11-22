@@ -1,5 +1,8 @@
 package com.example.ben.ui.browser
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import com.example.ben.ReturnTrip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -191,6 +194,20 @@ fun BrowserScreen(
         menuOpen = false
         searchMode = mode
         searchOpen = true
+    }
+
+    // Every time Ben comes to the front: back to the last tab with the search card open over it
+    // (owner, 2026-11-22). Waits for the tabs to be restored on a cold start.
+    LaunchedEffect(Unit) {
+        viewModel.appOpenedEvents.collect {
+            snapshotFlow { loaded }.first { it }
+            if (switcherOpen) {
+                switcherOpen = false
+                switcherProgress.snapTo(0f)
+            }
+            settingsStack = emptyList()
+            if (!searchOpen) openSearch(SearchMode.NewSearch)
+        }
     }
 
     // Cold start with no tabs: the search card opens by itself (SPEC §4.1).
@@ -440,6 +457,7 @@ fun BrowserScreen(
                         val send = Intent(Intent.ACTION_SEND)
                             .setType("text/plain")
                             .putExtra(Intent.EXTRA_TEXT, viewModel.page.value.url)
+                        ReturnTrip.expect()
                         context.startActivity(Intent.createChooser(send, null))
                     },
                     toggleTranslate = viewModel::toggleTranslation,

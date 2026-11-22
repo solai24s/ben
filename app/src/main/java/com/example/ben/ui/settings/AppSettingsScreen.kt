@@ -1,5 +1,6 @@
 package com.example.ben.ui.settings
 
+import com.example.ben.ReturnTrip
 import android.app.DownloadManager
 import android.app.role.RoleManager
 import android.provider.Settings
@@ -54,6 +55,7 @@ fun AppSettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val openDefaultApps = {
+        ReturnTrip.expect()
         context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
     var roleAskedAt by remember { mutableStateOf(0L) }
@@ -84,6 +86,7 @@ fun AppSettingsScreen(
                         if (!isDefault) {
                             if (roleManager.isRoleAvailable(RoleManager.ROLE_BROWSER)) {
                                 roleAskedAt = System.currentTimeMillis()
+                                ReturnTrip.expect()
                                 requestRole.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_BROWSER))
                             } else {
                                 openDefaultApps()
@@ -129,6 +132,7 @@ fun AppSettingsScreen(
                     onClick = {
                         // The phone's own Downloads list / Files app. Ben has no downloads list.
                         try {
+                            ReturnTrip.expect()
                             context.startActivity(
                                 Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                             )
@@ -147,6 +151,7 @@ fun AppSettingsScreen(
                             showMessage(nothingToExport)
                         } else {
                             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                            ReturnTrip.expect()
                             context.startActivity(Intent.createChooser(send, null))
                         }
                     },

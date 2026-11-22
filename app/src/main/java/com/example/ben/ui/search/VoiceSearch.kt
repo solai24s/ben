@@ -1,5 +1,6 @@
 package com.example.ben.ui.search
 
+import com.example.ben.ReturnTrip
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -31,5 +32,8 @@ fun rememberVoiceSearch(onResult: (String) -> Unit): (() -> Unit)? {
             ?.firstOrNull { it.isNotBlank() }
             ?.let(latestOnResult)
     }
-    return if (available) ({ launcher.launch(intent) }) else null
+    return if (available) ({
+        ReturnTrip.expect()
+        launcher.launch(intent)
+    }) else null
 }

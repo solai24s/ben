@@ -1,5 +1,7 @@
 package com.example.ben.browser
 
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.channels.Channel
 import com.example.ben.R
 import android.app.Application
 import android.content.res.Configuration
@@ -220,6 +222,15 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         val url = UrlInput.toLoadableUrl(input, searchTemplate) ?: return
         val tab = activeTab.value
         if (inNewTab || tab == null) tabManager.newTab(url) else tab.load(url)
+    }
+
+    private val _appOpened = Channel<Unit>(Channel.CONFLATED)
+
+    /** Ben came to the front (cold start or from the background): open the search card. */
+    val appOpenedEvents = _appOpened.receiveAsFlow()
+
+    fun appOpened() {
+        _appOpened.trySend(Unit)
     }
 
     /** Long-press menu: open a link in a new tab behind the current one. */

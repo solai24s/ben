@@ -1,5 +1,6 @@
 package com.example.ben
 
+import com.example.ben.ReturnTrip
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -22,8 +23,14 @@ class MainActivity : ComponentActivity() {
     private val searchViewModel: SearchViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
 
+    // Coming to the front opens the search card (see onResume).
+    private var cameToFront = false
+    private var openedForLink = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Android rebuilding the screen (e.g. rotation) isn't "opening the app".
+        if (savedInstanceState != null) ReturnTrip.expect()
         enableEdgeToEdge()
         hideStatusBar()
         setContent {
@@ -45,7 +52,10 @@ class MainActivity : ComponentActivity() {
     private fun openLink(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
         val url = intent.dataString ?: return
-        if (url.startsWith("http://") || url.startsWith("https://")) viewModel.openFromOtherApp(url)
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            openedForLink = true // straight to the link, no search card
+            viewModel.openFromOtherApp(url)
+        }
     }
 
     /**
@@ -69,6 +79,19 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         viewModel.setActive(true)
+        cameToFront = true
+    }
+
+    // Every time Ben comes to the front (not just after a dialog over it), the search card
+    // opens over the last tab (owner, 2026-11-22). Checked here, not in onStart, because a link
+    // from another app arrives (onNewIntent) between the two.
+    override fun onResume() {
+        super.onResume()
+        if (!cameToFront) return
+        cameToFront = false
+        val skip = ReturnTrip.consume() || openedForLink
+        openedForLink = false
+        if (!skip) viewModel.appOpened()
     }
 
     override fun onStop() {

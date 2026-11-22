@@ -368,3 +368,11 @@ Open 3+ tabs first.
 - [ ] Open an http:// page (e.g. http://neverssl.com): a small red warning mark sits on top of ^. https pages: no mark.
 - [ ] Scroll down: the bar fades as it slides away; scroll up: it fades back in.
 - [ ] Find: a thin outline instead of a shadow, 16dp from the left, right and bottom; the "x/y" count is light grey (red when nothing is found).
+
+## The search card opens whenever Ben is opened (v1.61)
+- [ ] Swipe Ben away from Recents and open it: the last tab is behind, the search card is open with the keyboard.
+- [ ] Press Home, open Ben again (from the icon or Recents): same. Also if you left it in the switcher, the page menu, Find or App Settings: those close, the search card opens over the last tab.
+- [ ] Tap a link in another app (Ben as default browser): Ben opens that link, no search card.
+- [ ] Voice search, Share, Set as default browser, Downloads, Export Data: when you come back from them, no search card pops up.
+- [ ] Rotate the phone: no search card pops up.
+- [ ] With Auto-Open Keyboard off (App Settings), the card opens without the keyboard.
