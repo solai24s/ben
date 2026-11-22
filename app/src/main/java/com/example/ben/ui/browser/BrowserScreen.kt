@@ -1,5 +1,9 @@
 package com.example.ben.ui.browser
 
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.graphics.luminance
+import androidx.core.view.WindowCompat
+import android.app.Activity
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import com.example.ben.ReturnTrip
@@ -302,6 +306,15 @@ fun BrowserScreen(
                 .windowInsetsTopHeight(topStrip)
                 .drawBehind { drawRect(stripColor) },
         )
+        // With the status bar shown (Customisation), keep its icons readable on whatever is at the
+        // top: dark icons on a light strip or background, light ones on a dark one.
+        val view = LocalView.current
+        val topIsLight = (if (homeLike) MaterialTheme.colorScheme.surface else stripColor).luminance() > 0.5f
+        LaunchedEffect(topIsLight) {
+            (view.context as? Activity)?.window?.let { window ->
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = topIsLight
+            }
+        }
 
         Box(
             modifier = Modifier

@@ -384,3 +384,9 @@ Open 3+ tabs first.
 - [ ] Site Settings, App Settings and Global Site Settings switches, and Desktop Site: an on / off toggle feel. Unpinning a page: an "off" feel (pinning keeps its tick + bounce).
 - [ ] Zoom + / −: a tick per step. Find ⌃ / ⌄: a tick per jump; typing something with no matches: a short "no" buzz.
 - [ ] Tapping a History row, a suggestion or a pin tile: a light tick.
+
+## Customisation: haptic feedback and status bar (v1.63)
+- [ ] App Settings has a new Customisation row (under Global Site Settings). It opens a screen with two switches.
+- [ ] Haptic feedback off: no vibration anywhere in Ben (+, toggles, switcher ticks, swipes, long-press…). On again: they're back.
+- [ ] Status bar on: the clock, battery and notification icons stay at the top (no more full screen); they're dark on light pages / light on dark ones. Off: full screen again (swipe down from the top edge to peek).
+- [ ] Both choices are kept after closing and reopening Ben.

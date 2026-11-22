@@ -75,6 +75,12 @@ fun AppSettingsScreen(
                     icon = R.drawable.ic_language,
                     onClick = { onOpen(SettingsScreen.GlobalSiteSettings) },
                 )
+                SettingsRow(
+                    label = stringResource(R.string.customisation),
+                    icon = R.drawable.ic_tune,
+                    subtitle = stringResource(R.string.customisation_subtitle),
+                    onClick = { onOpen(SettingsScreen.Customisation) },
+                )
             }
         }
         item {

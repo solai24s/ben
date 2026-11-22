@@ -1,5 +1,9 @@
 package com.example.ben
 
+import com.example.ben.ui.common.Haptics
+import com.example.ben.data.settings.AppPrefs
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import com.example.ben.ReturnTrip
 import android.content.Intent
 import android.os.Bundle
@@ -32,10 +36,20 @@ class MainActivity : ComponentActivity() {
         // Android rebuilding the screen (e.g. rotation) isn't "opening the app".
         if (savedInstanceState != null) ReturnTrip.expect()
         enableEdgeToEdge()
-        hideStatusBar()
+        applyStatusBar()
         setContent {
             BenTheme {
                 BrowserScreen(viewModel, searchViewModel, settingsViewModel)
+            }
+        }
+        // Customisation (App Settings): haptic feedback and the status bar, applied as they change.
+        lifecycleScope.launch {
+            AppPrefs.get(this@MainActivity).settings.collect { settings ->
+                Haptics.enabled = settings.hapticFeedback
+                if (settings.showStatusBar != showStatusBar) {
+                    showStatusBar = settings.showStatusBar
+                    applyStatusBar()
+                }
             }
         }
         // Opened with a link (not when Android recreates the screen, which keeps its tabs).
@@ -58,21 +72,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // App Settings → Customisation → Status bar. Off (the default) = full screen.
+    private var showStatusBar = false
+
     /**
-     * Sticky immersive for the status bar only (fix spec §11): swiping down from the top edge
-     * shows it briefly, then it hides again. The navigation bar is left alone.
+     * Status bar off: sticky immersive for the status bar only (fix spec §11): swiping down from
+     * the top edge shows it briefly, then it hides again. On: always shown. The navigation bar is
+     * left alone either way.
      */
-    private fun hideStatusBar() {
+    private fun applyStatusBar() {
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.statusBars())
+            if (showStatusBar) {
+                show(WindowInsetsCompat.Type.statusBars())
+            } else {
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(WindowInsetsCompat.Type.statusBars())
+            }
         }
     }
 
     // Dialogs, the share sheet or other apps can bring the status bar back: hide it again.
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideStatusBar()
+        if (hasFocus) applyStatusBar()
     }
 
     // Pause the page (timers, video, rendering) while the app is in the background.

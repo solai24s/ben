@@ -46,6 +46,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setAutoOpenKeyboard(on: Boolean) = prefs.setAutoOpenKeyboard(on)
     fun setAlwaysOpenAppLinks(on: Boolean) = prefs.setAlwaysOpenAppLinks(on)
     fun setAllowTranslate(on: Boolean) = prefs.setAllowTranslate(on)
+    fun setHapticFeedback(on: Boolean) = prefs.setHapticFeedback(on)
+    fun setShowStatusBar(on: Boolean) = prefs.setShowStatusBar(on)
     fun setGlobalSwitch(switch: SiteSwitch, on: Boolean) = prefs.setGlobalSwitch(switch, on)
 
     /**

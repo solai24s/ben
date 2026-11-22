@@ -6,6 +6,7 @@ import com.example.ben.R
 /** Every settings screen (SPEC_PART2). App Settings is the root; the rest open from it. */
 enum class SettingsScreen(@StringRes val title: Int) {
     App(R.string.app_settings),
+    Customisation(R.string.customisation),
     GlobalSiteSettings(R.string.global_site_settings),
     SearchEngines(R.string.search_engines),
     Languages(R.string.languages),

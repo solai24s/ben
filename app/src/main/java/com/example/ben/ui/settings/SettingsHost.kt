@@ -122,6 +122,7 @@ private fun SettingsScreenContent(
 ) {
     when (screen) {
         SettingsScreen.App -> AppSettingsScreen(viewModel, actions, onOpen, onBack)
+        SettingsScreen.Customisation -> CustomisationScreen(viewModel, onBack)
         SettingsScreen.GlobalSiteSettings -> GlobalSiteSettingsScreen(viewModel, onBack)
         SettingsScreen.SearchEngines -> SearchEnginesScreen(viewModel, onBack)
         SettingsScreen.ArchiveInactiveTabs -> ArchiveInactiveTabsScreen(viewModel, onBack)

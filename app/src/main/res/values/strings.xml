@@ -56,6 +56,12 @@
     <string name="confirm">Confirm</string>
     <string name="dismiss">Dismiss</string>
     <string name="section_global">Global</string>
+    <string name="customisation">Customisation</string>
+    <string name="customisation_subtitle">Haptic feedback, status bar</string>
+    <string name="haptic_feedback">Haptic feedback</string>
+    <string name="haptic_feedback_subtitle">Small vibrations when you tap, swipe and switch things</string>
+    <string name="status_bar">Status bar</string>
+    <string name="status_bar_subtitle">Show the clock, battery and notifications at the top of the screen</string>
     <string name="section_defaults">Defaults</string>
     <string name="section_storage">Storage</string>
     <string name="section_options">Options</string>

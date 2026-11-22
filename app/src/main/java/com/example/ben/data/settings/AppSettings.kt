@@ -9,6 +9,9 @@ data class AppSettings(
     val autoOpenKeyboard: Boolean = true,
     val alwaysOpenAppLinks: Boolean = true,
     val allowTranslate: Boolean = true,
+    /** Customisation: Ben's vibrations (on) and the status bar (off = full screen, immersive). */
+    val hapticFeedback: Boolean = true,
+    val showStatusBar: Boolean = false,
     /** Global Site Settings: the default for every site without its own value. All ON. */
     val globalSwitches: Map<SiteSwitch, Boolean> = SiteSwitch.entries.associateWith { true },
     /** Preferred languages as BCP 47 tags ("en-IN"), in order. Empty = the phone's language. */
