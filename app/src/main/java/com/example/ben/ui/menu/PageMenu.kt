@@ -1,6 +1,7 @@
 package com.example.ben.ui.menu
 
-import androidx.activity.compose.BackHandler
+import com.example.ben.ui.common.sheetBackScale
+import com.example.ben.ui.common.rememberSheetBack
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
@@ -120,8 +121,16 @@ fun PageMenu(
     ) {
         // Fresh each time the menu opens.
         var view by remember { mutableStateOf(MenuView.Menu) }
-        BackHandler(enabled = visible && !handingOver) {
-            if (view == MenuView.SiteSettings) view = MenuView.Menu else onDismiss()
+        // Back (with Android's predictive animation): Site Settings goes back to the menu, the
+        // menu closes.
+        val back = rememberSheetBack(enabled = visible && !handingOver) {
+            if (view == MenuView.SiteSettings) {
+                view = MenuView.Menu
+                true
+            } else {
+                onDismiss()
+                false
+            }
         }
         val scope = rememberCoroutineScope()
         val haptics = rememberHaptics()
@@ -152,7 +161,8 @@ fun PageMenu(
                     .fillMaxWidth()
                     // Pull anywhere on the card to close it (Arc's sheets).
                     .cardSheet(drag, enabled = !handingOver, onDismiss = onDismiss)
-                    .offset { IntOffset(0, drag.offset.value.roundToInt()) },
+                    .offset { IntOffset(0, drag.offset.value.roundToInt()) }
+                    .sheetBackScale(back),
                 shape = BenShapes.sheetShape,
                 color = MaterialTheme.colorScheme.surfaceContainer,
             ) {

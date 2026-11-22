@@ -1,6 +1,7 @@
 package com.example.ben.ui.search
 
-import androidx.activity.compose.BackHandler
+import com.example.ben.ui.common.sheetBackScale
+import com.example.ben.ui.common.rememberSheetBack
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -118,7 +119,12 @@ fun SearchOverlay(
     val submit: (String) -> Unit = { text -> morphAway { onSubmit(text) } }
     val openPin: (String) -> Unit = { url -> morphAway { onOpenPin(url) } }
 
-    BackHandler(enabled = visible && !morphing, onBack = dismiss)
+    // Back (with Android's predictive animation) closes the card.
+    val back = rememberSheetBack(enabled = visible && !morphing) {
+        dismiss()
+        false
+    }
+    LaunchedEffect(visible) { if (visible) back.reset() }
 
     Box(modifier = Modifier.graphicsLayer { alpha = fade.value }) {
         Scrim(
@@ -167,7 +173,8 @@ fun SearchOverlay(
                         }
                         // Pull anywhere on the card to close it (Arc's sheets).
                         .cardSheet(drag, enabled = !morphing, onDismiss = dismiss)
-                        .offset { IntOffset(0, drag.offset.value.roundToInt()) },
+                        .offset { IntOffset(0, drag.offset.value.roundToInt()) }
+                        .sheetBackScale(back),
                     contentModifier = Modifier.animateEnterExit(
                         enter = fadeIn(BenMotion.fadeIn()),
                         exit = fadeOut(BenMotion.fadeOut()),

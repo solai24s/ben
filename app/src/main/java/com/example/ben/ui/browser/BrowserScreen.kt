@@ -232,6 +232,8 @@ fun BrowserScreen(
     // The bottom bar hides on scroll down, while typing into the page, and under the cards.
     val homeLike = noTabs || switcherOpen
     val overlayOpen = searchOpen || menuOpen || findOpen
+    // Back closes Find (Arc). Declared after the page's Back, so it goes first.
+    BackHandler(enabled = findOpen) { closeFind() }
     val typingInPage = WindowInsets.isImeVisible && !overlayOpen && !homeLike
     val barVisible = !overlayOpen && !typingInPage && (homeLike || page.isBlank || !page.scrolledDown)
     var barHeightPx by remember { mutableIntStateOf(0) } // includes the navigation bar area

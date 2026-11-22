@@ -348,3 +348,9 @@ Open 3+ tabs first.
 - [ ] Copy link address: Android's "Copied" message; paste it somewhere to check.
 - [ ] Long-press an image: Download image is there (also for images that are links); it saves to Downloads with the usual messages.
 - [ ] Tap outside the menu or press Back: the menu closes and the blur goes away.
+
+## Back closes Find; sheets follow the back gesture (v1.55, switch-over item 7)
+- [ ] Open Find, press Back (or swipe back): Find closes (before, only ✕ did).
+- [ ] Search card open: start the back swipe slowly from the screen edge: the card shrinks a little toward its bottom; let go: it closes. Start again and swipe back the other way (cancel): it grows back to full size.
+- [ ] Page menu: the same. From Site Settings, a back swipe returns to the menu (the card grows back).
+- [ ] Back still works everywhere else (the page's history, the switcher, App Settings).
