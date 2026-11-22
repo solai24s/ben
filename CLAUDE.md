@@ -62,6 +62,7 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - **Change App Icon is implemented but hidden.** To enable, add a row in App Settings → Defaults that opens an icon picker (`settings/AppIconManager`, aliases in AndroidManifest.xml).
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
 - Arc Search 1.12.11 decompiled (2026-11-22): exact sizes, colours, animation specs and gesture rules, plus a table of where Ben differs: `docs/arc-teardown.md`. Check it before tuning any UI to match Arc.
+- **Switch-over list: `docs/arc-vs-ben.md`**: one row per feature (Arc's logic vs. Ben's current logic, with file names), plus a suggested order. The owner wants Ben moved to Arc's logic one row at a time. Read its "For the next Claude session" notes first.
 - Code layout:
   - `engine/`: GeckoEngine (the one runtime; applies global tracker blocking + languages), BenHelper (built-in web extension in `assets/extensions/ben-helper`: per-site CSS zoom + force dark over native messaging), UBlock (bridge sync), Downloads (MediaStore), Favicons, TabThumbnails (WebP files in `filesDir/thumbnails`), GeckoResults (`await`).
   - `browser/`: TabManager (owns all tabs, saves/restores them, max 4 awake sessions, auto-archive, links from other apps), BrowserTab (one GeckoSession + `StateFlow<PageState>`, can sleep/wake), BrowserViewModel, UrlInput, ExternalApps (app links, tel:/intent:).
