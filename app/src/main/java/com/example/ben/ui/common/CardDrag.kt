@@ -1,8 +1,8 @@
 package com.example.ben.ui.common
 
+import com.example.ben.ui.theme.BenMotion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -31,7 +31,7 @@ class CardDrag(private val thresholdPx: Float) {
         if (offset.value > thresholdPx) {
             onDismiss()
         } else {
-            offset.animateTo(0f, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium), velocity)
+            offset.animateTo(0f, BenMotion.spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium), velocity)
         }
     }
 }

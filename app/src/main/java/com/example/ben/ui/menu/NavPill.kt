@@ -1,9 +1,8 @@
 package com.example.ben.ui.menu
 
+import com.example.ben.ui.theme.BenMotion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -59,7 +58,7 @@ fun NavPill(
     // ‹ / ›: the icon nudges in its direction and springs back.
     fun nudge(animatable: Animatable<Float, *>, direction: Float) = scope.launch {
         animatable.snapTo(0f)
-        animatable.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMedium), direction * NUDGE_VELOCITY)
+        animatable.animateTo(0f, BenMotion.spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMedium), direction * NUDGE_VELOCITY)
     }
 
     Row(
@@ -123,8 +122,8 @@ fun NavPill(
             onClick = {
                 haptics.light()
                 scope.launch {
-                    copyScale.animateTo(0.8f, tween(durationMillis = 70))
-                    copyScale.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium))
+                    copyScale.animateTo(0.8f, BenMotion.tween(durationMillis = 70))
+                    copyScale.animateTo(1f, BenMotion.spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium))
                 }
                 onCopyLink()
             },
@@ -142,8 +141,8 @@ fun NavPill(
         IconButton(
             onClick = {
                 scope.launch {
-                    reloadTurn.animateTo(90f, tween(durationMillis = 110))
-                    reloadTurn.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
+                    reloadTurn.animateTo(90f, BenMotion.tween(durationMillis = 110))
+                    reloadTurn.animateTo(0f, BenMotion.spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
                 }
                 onReload()
             },

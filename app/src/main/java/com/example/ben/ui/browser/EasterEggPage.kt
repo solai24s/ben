@@ -1,8 +1,8 @@
 package com.example.ben.ui.browser
 
+import com.example.ben.ui.theme.BenMotion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -38,7 +38,7 @@ fun EasterEggPage(modifier: Modifier = Modifier) {
         val startOffset = with(LocalDensity.current) { maxHeight.toPx() }
         val slideIn = remember { Animatable(startOffset) }
         LaunchedEffect(Unit) {
-            slideIn.animateTo(0f, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow))
+            slideIn.animateTo(0f, BenMotion.spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow))
         }
 
         Box(
@@ -60,7 +60,7 @@ fun EasterEggPage(modifier: Modifier = Modifier) {
                         wobble.snapTo(0f)
                         wobble.animateTo(
                             targetValue = 0f,
-                            animationSpec = spring(dampingRatio = 0.25f, stiffness = Spring.StiffnessMedium),
+                            animationSpec = BenMotion.spring(dampingRatio = 0.25f, stiffness = Spring.StiffnessMedium),
                             initialVelocity = 600f,
                         )
                     }

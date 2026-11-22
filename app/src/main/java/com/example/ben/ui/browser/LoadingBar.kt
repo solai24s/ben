@@ -1,5 +1,6 @@
 package com.example.ben.ui.browser
 
+import com.example.ben.ui.theme.BenMotion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -7,7 +8,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,12 +43,12 @@ fun LoadingBar(progress: Int, isLoading: Boolean, modifier: Modifier = Modifier)
         if (target < animated.value) {
             animated.snapTo(target)
         } else {
-            animated.animateTo(target, spring(stiffness = Spring.StiffnessMediumLow))
+            animated.animateTo(target, BenMotion.spring(stiffness = Spring.StiffnessMediumLow))
         }
     }
     val alpha by animateFloatAsState(
         targetValue = if (isLoading) 1f else 0f,
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = BenMotion.tween(durationMillis = 180),
         label = "loadingBarAlpha",
     )
 

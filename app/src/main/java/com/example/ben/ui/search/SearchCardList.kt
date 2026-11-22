@@ -1,9 +1,8 @@
 package com.example.ben.ui.search
 
+import com.example.ben.ui.theme.BenMotion
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -173,8 +172,8 @@ fun SearchCardList(
 
 /** Tiles slide into their new places on a spring when a pin is removed (no fade: the tile fades itself). */
 private fun LazyItemScope.reflowing(): Modifier = Modifier.animateItem(
-    fadeInSpec = tween(durationMillis = 150),
-    placementSpec = spring(
+    fadeInSpec = BenMotion.tween(durationMillis = 150),
+    placementSpec = BenMotion.spring(
         dampingRatio = 0.8f,
         stiffness = Spring.StiffnessMediumLow,
         visibilityThreshold = IntOffset.VisibilityThreshold,

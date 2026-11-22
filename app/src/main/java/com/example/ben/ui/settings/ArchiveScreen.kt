@@ -1,5 +1,8 @@
 package com.example.ben.ui.settings
 
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.ui.unit.IntOffset
+import com.example.ben.ui.theme.BenMotion
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -157,8 +160,8 @@ fun ArchiveScreen(
 
             AnimatedVisibility(
                 visible = entries.isNotEmpty() && !searching,
-                enter = fadeIn() + slideInVertically { it / 2 },
-                exit = fadeOut() + slideOutVertically { it / 2 },
+                enter = fadeIn(BenMotion.default()) + slideInVertically(BenMotion.default(IntOffset.VisibilityThreshold)) { it / 2 },
+                exit = fadeOut(BenMotion.default()) + slideOutVertically(BenMotion.default(IntOffset.VisibilityThreshold)) { it / 2 },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = padding.calculateBottomPadding() + 20.dp),

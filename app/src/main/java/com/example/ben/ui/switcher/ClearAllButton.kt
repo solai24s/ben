@@ -1,5 +1,6 @@
 package com.example.ben.ui.switcher
 
+import com.example.ben.ui.theme.BenMotion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,8 +32,8 @@ fun ClearAllButton(visible: Boolean, onClick: () -> Unit, modifier: Modifier = M
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = fadeIn(),
-        exit = fadeOut(),
+        enter = fadeIn(BenMotion.default()),
+        exit = fadeOut(BenMotion.default()),
     ) {
         Button(
             onClick = onClick,

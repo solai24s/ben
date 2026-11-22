@@ -1,7 +1,7 @@
 package com.example.ben.ui.search
 
+import com.example.ben.ui.theme.BenMotion
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -85,7 +85,7 @@ fun PinTile(
                     .clickable(onClickLabel = removeLabel) {
                         haptics.light()
                         scope.launch {
-                            leaving.animateTo(1f, tween(durationMillis = 220))
+                            leaving.animateTo(1f, BenMotion.tween(durationMillis = 220))
                             onRemove()
                         }
                     },

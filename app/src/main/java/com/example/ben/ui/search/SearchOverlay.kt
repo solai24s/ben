@@ -6,8 +6,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -110,9 +108,9 @@ fun SearchOverlay(
             focusManager.clearFocus() // the keyboard slides down during the morph
             morphing = true
             scope.launch {
-                morph.animateTo(1f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))
+                morph.animateTo(1f, BenMotion.spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))
                 onCovered()
-                fade.animateTo(0f, tween(durationMillis = 180))
+                fade.animateTo(0f, BenMotion.tween(durationMillis = 180))
                 onClosed()
             }
         }

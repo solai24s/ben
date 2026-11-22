@@ -312,3 +312,9 @@ Open 4+ tabs first.
 - [ ] At the very bottom of a long page, scroll down and up a few times: the bar doesn't flicker on and off.
 - [ ] Opening the page menu or the search card doesn't make the page jump behind it.
 - [ ] The switcher's zoom still lands exactly on the page (strip + page, the bar below).
+
+## One speed knob for every transition; the whole page on switcher cards (v1.53)
+- [ ] Switcher cards show the entire page, just smaller with rounded corners: nothing cut off at the bottom.
+- [ ] Opening the switcher: the card starts square (full screen) and rounds off as it shrinks; it's slower than 1.52, so this is visible.
+- [ ] Everything else (search card, page menu, bar, pins, settings) feels the same as before (the knob is on Smooth).
+- To change the speed of everything: `BenMotion.speed` in `app/src/main/java/com/example/ben/ui/theme/Motion.kt` = `MotionSpeed.Relaxed`, `Smooth` or `Snappy`.

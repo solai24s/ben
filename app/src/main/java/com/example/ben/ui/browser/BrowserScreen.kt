@@ -1,5 +1,6 @@
 package com.example.ben.ui.browser
 
+import com.example.ben.ui.theme.BenMotion
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalDensity
@@ -15,8 +16,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -234,7 +233,7 @@ fun BrowserScreen(
     var barHeightPx by remember { mutableIntStateOf(0) } // includes the navigation bar area
     val barOffsetPx = animateFloatAsState(
         targetValue = if (barVisible) 0f else barHeightPx.toFloat(),
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = BenMotion.spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
         label = "bottomBarOffset",
     )
 
@@ -263,7 +262,7 @@ fun BrowserScreen(
         val benBackground = MaterialTheme.colorScheme.surfaceContainer
         val stripColor by animateColorAsState(
             targetValue = page.topColor?.takeIf { !page.isBlank && activeTab != null }?.let { Color(it) } ?: benBackground,
-            animationSpec = tween(durationMillis = 150),
+            animationSpec = BenMotion.tween(durationMillis = 150),
             label = "topStripColor",
         )
         Box(
@@ -450,4 +449,4 @@ fun BrowserScreen(
     }
 }
 
-private val BarMorphSpring = spring<Float>(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+private val BarMorphSpring = BenMotion.spring<Float>(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)

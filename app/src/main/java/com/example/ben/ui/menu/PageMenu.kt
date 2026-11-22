@@ -8,7 +8,6 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -251,13 +250,13 @@ fun PageMenu(
 }
 
 /** The address pill's bounce when pinning: soft, slightly springy. */
-private val PillBounce = spring<Float>(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow)
+private val PillBounce = BenMotion.spring<Float>(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow)
 
 /** How hard the bounce pushes the pill outward (scale per second); sets how big it swells. */
 private const val PILL_BOUNCE_PUSH = 1.3f
 
 /** How the card grows/shrinks between the menu and the 2/3 position. */
-private val CardResize = spring(
+private val CardResize = BenMotion.spring(
     dampingRatio = 0.85f,
     stiffness = Spring.StiffnessMediumLow,
     visibilityThreshold = IntSize.VisibilityThreshold,
