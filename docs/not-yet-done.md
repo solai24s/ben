@@ -14,3 +14,5 @@ Until then, every item keeps Ben's current springs and only takes Arc's *logic* 
 | Tab switcher (v1.51) | — | **Done the Arc way**: the owner chose Arc's springs for the switcher rebuild. All in `ui/switcher/SwitcherMotion.kt`, with Ben's old bouncy values in comments to switch back. |
 
 If this is picked up, also update the motion rule in CLAUDE.md ("springs with a slight bounce").
+
+**Update 2026-11-22 (v1.55):** done. The owner switched everything to Arc's motion except the search card and the page menu card (they keep their bounce). Not touched: the loading bar (switch-over item 8) and the empty page's mark wobble (a toy, not a transition).

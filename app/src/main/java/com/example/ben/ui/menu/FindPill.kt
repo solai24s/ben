@@ -70,8 +70,8 @@ fun FindPill(
     AnimatedVisibility(
         visible = visible,
         modifier = Modifier.fillMaxSize(),
-        enter = slideInVertically(BenMotion.cardSlide) { it } + fadeIn(BenMotion.fadeIn()),
-        exit = slideOutVertically(BenMotion.cardSlide) { it } + fadeOut(BenMotion.fadeOut()),
+        enter = slideInVertically(BenMotion.slide) { it } + fadeIn(BenMotion.arc()),
+        exit = slideOutVertically(BenMotion.slide) { it } + fadeOut(BenMotion.arc()),
     ) {
         val focusRequester = remember { FocusRequester() }
         val focusManager = LocalFocusManager.current

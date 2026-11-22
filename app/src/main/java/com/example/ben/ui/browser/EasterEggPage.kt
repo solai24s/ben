@@ -38,7 +38,7 @@ fun EasterEggPage(modifier: Modifier = Modifier) {
         val startOffset = with(LocalDensity.current) { maxHeight.toPx() }
         val slideIn = remember { Animatable(startOffset) }
         LaunchedEffect(Unit) {
-            slideIn.animateTo(0f, BenMotion.spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow))
+            slideIn.animateTo(0f, BenMotion.arc())
         }
 
         Box(

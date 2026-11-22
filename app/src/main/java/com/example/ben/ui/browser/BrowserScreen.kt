@@ -233,7 +233,7 @@ fun BrowserScreen(
     var barHeightPx by remember { mutableIntStateOf(0) } // includes the navigation bar area
     val barOffsetPx = animateFloatAsState(
         targetValue = if (barVisible) 0f else barHeightPx.toFloat(),
-        animationSpec = BenMotion.spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = BenMotion.arc(),
         label = "bottomBarOffset",
     )
 
@@ -262,7 +262,7 @@ fun BrowserScreen(
         val benBackground = MaterialTheme.colorScheme.surfaceContainer
         val stripColor by animateColorAsState(
             targetValue = page.topColor?.takeIf { !page.isBlank && activeTab != null }?.let { Color(it) } ?: benBackground,
-            animationSpec = BenMotion.tween(durationMillis = 150),
+            animationSpec = BenMotion.arcTween(400),
             label = "topStripColor",
         )
         Box(
@@ -449,4 +449,4 @@ fun BrowserScreen(
     }
 }
 
-private val BarMorphSpring = BenMotion.spring<Float>(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+private val BarMorphSpring = BenMotion.arc<Float>()

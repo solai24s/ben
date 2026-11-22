@@ -328,3 +328,9 @@ Open 4+ tabs first.
 - [ ] With a long History list scrolled down: pulling down scrolls the list back to the top first, then the card moves. Pulling back up brings the card home before the list scrolls again.
 - [ ] Page menu: pull down anywhere (address pill, tiles, rows): same rules. In Site Settings too.
 - [ ] Taps on tiles, rows and pins still work normally.
+
+## Arc's motion outside the search card and page menu (v1.55, switch-over item 3)
+- [ ] The bottom bar hides and shows on scroll with no bounce (quick and smooth); same when it turns into the switcher bar.
+- [ ] The dim layer behind the search card / page menu is a little darker (Arc's).
+- [ ] Find slides up and away with no bounce; App Settings screens slide with no bounce.
+- [ ] The search card and the page menu still bounce as before.

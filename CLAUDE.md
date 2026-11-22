@@ -32,7 +32,7 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
   - The allowed exceptions are ones the spec itself calls for: Google search suggestions, plus the engine fetching what features need (see the Phase 0 findings).
 - Never use Arc's logo, name, icons or wordmark. Ben has its own original mark.
 - Respect "Remove animations" (animator duration scale 0 → instant transitions).
-- Motion: `spring()` with medium-low stiffness and a slight bounce. Cross-fades ~120–180ms. No linear animations except the loading bar's shimmer. **Exception: the tab switcher uses Arc's no-bounce springs** (owner, 2026-11-22; `ui/switcher/SwitcherMotion.kt`). **All animations go through `BenMotion.spring()` / `BenMotion.tween()`** (never Compose's `spring()`/`tween()` directly), so the one global knob `BenMotion.speed` (Relaxed / Smooth / Snappy, in `ui/theme/Motion.kt`) reaches every transition.
+- Motion (owner, 2026-11-22): **Arc's motion** (no-bounce springs: `BenMotion.arc()` = stiffness 1500; timed things `BenMotion.arcTween()` = 300ms fast-out-slow-in, colours 400ms) **everywhere except the search card and the page menu card**, which keep Ben's bounce (`BenMotion.cardSlide` and their own springs). No linear animations except the loading bar's shimmer. **Exception: the tab switcher uses Arc's no-bounce springs** (owner, 2026-11-22; `ui/switcher/SwitcherMotion.kt`). **All animations go through `BenMotion.spring()` / `BenMotion.tween()`** (never Compose's `spring()`/`tween()` directly), so the one global knob `BenMotion.speed` (Relaxed / Smooth / Snappy, in `ui/theme/Motion.kt`) reaches every transition.
 
 ## Vocabulary (use in code and commits)
 - **Search card**: rounded bottom card with the search pill, Pinned grid and History list.

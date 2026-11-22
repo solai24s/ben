@@ -70,8 +70,8 @@ fun SettingsHost(
 
     AnimatedVisibility(
         visible = stack.isNotEmpty(),
-        enter = slideInHorizontally(BenMotion.cardSlide) { it } + fadeIn(BenMotion.fadeIn()),
-        exit = slideOutHorizontally(BenMotion.cardSlide) { it } + fadeOut(BenMotion.fadeOut()),
+        enter = slideInHorizontally(BenMotion.slide) { it } + fadeIn(BenMotion.arc()),
+        exit = slideOutHorizontally(BenMotion.slide) { it } + fadeOut(BenMotion.arc()),
     ) {
         if (shown.isEmpty()) return@AnimatedVisibility
         // Added when settings open, so it comes before Back handlers already on screen (e.g. the
@@ -88,11 +88,11 @@ fun SettingsHost(
                     transitionSpec = {
                         val deeper = targetState.first > initialState.first
                         if (deeper) {
-                            (slideInHorizontally(BenMotion.cardSlide) { it } + fadeIn(BenMotion.fadeIn()))
-                                .togetherWith(slideOutHorizontally(BenMotion.cardSlide) { -it / 4 } + fadeOut(BenMotion.fadeOut()))
+                            (slideInHorizontally(BenMotion.slide) { it } + fadeIn(BenMotion.arc()))
+                                .togetherWith(slideOutHorizontally(BenMotion.slide) { -it / 4 } + fadeOut(BenMotion.arc()))
                         } else {
-                            (slideInHorizontally(BenMotion.cardSlide) { -it / 4 } + fadeIn(BenMotion.fadeIn()))
-                                .togetherWith(slideOutHorizontally(BenMotion.cardSlide) { it } + fadeOut(BenMotion.fadeOut()))
+                            (slideInHorizontally(BenMotion.slide) { -it / 4 } + fadeIn(BenMotion.arc()))
+                                .togetherWith(slideOutHorizontally(BenMotion.slide) { it } + fadeOut(BenMotion.arc()))
                                 .apply { targetContentZIndex = -1f } // the screen leaving stays on top
                         }
                     },

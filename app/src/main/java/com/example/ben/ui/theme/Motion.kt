@@ -33,8 +33,9 @@ enum class MotionSpeed(val stiffness: Float) {
 }
 
 /**
- * Ben's shared motion (SPEC §3): springs with medium-low stiffness and a slight bounce for
- * things that move, and quick fades. Compose follows the system animation scale, so
+ * Ben's shared motion: Arc's no-bounce springs and 300ms fades ([arc], [arcTween], [slide])
+ * everywhere, except the search card and the page menu card, which keep Ben's bounce ([cardSlide]).
+ * The tab switcher's springs are in SwitcherMotion. Compose follows the system animation scale, so
  * "Remove animations" makes all of these instant.
  *
  * **Every animation in Ben goes through [spring] and [tween] here**, so [speed] reaches all of them.
@@ -63,7 +64,21 @@ object BenMotion {
         easing = easing,
     )
 
-    /** Cards and sheets sliding in/out. */
+    /**
+     * Arc's spring: no bounce, stiffness 1500 (Compose's default spring). Everything in Ben moves
+     * this way (owner, 2026-11-22) except the search card and the page menu card, which keep
+     * their bounce ([cardSlide] and their own springs).
+     */
+    fun <T> arc(visibilityThreshold: T? = null): SpringSpec<T> =
+        spring(stiffness = Spring.StiffnessMedium, visibilityThreshold = visibilityThreshold)
+
+    /** Arc's timed animations: 300ms, fast-out-slow-in (its colour cross-fades use 400ms). */
+    fun <T> arcTween(durationMillis: Int = 300): TweenSpec<T> = tween(durationMillis)
+
+    /** Things sliding in/out, Arc's way (Find, App Settings screens). */
+    val slide: FiniteAnimationSpec<IntOffset> = arc(IntOffset.VisibilityThreshold)
+
+    /** The search card and the page menu sliding in/out: Ben's bounce (owner keeps it). */
     val cardSlide: FiniteAnimationSpec<IntOffset> =
         spring(dampingRatio = BOUNCE, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
 

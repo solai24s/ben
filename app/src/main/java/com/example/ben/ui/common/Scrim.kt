@@ -27,13 +27,14 @@ import com.example.ben.ui.theme.BenMotion
 fun Scrim(visible: Boolean, onClick: () -> Unit, clickLabel: String?, instant: Boolean = false) {
     AnimatedVisibility(
         visible = visible,
-        enter = if (instant) EnterTransition.None else fadeIn(BenMotion.fadeIn()),
-        exit = if (instant) ExitTransition.None else fadeOut(BenMotion.fadeOut()),
+        // Arc: its dark container colour at 50%, in and out on its default spring.
+        enter = if (instant) EnterTransition.None else fadeIn(BenMotion.arc()),
+        exit = if (instant) ExitTransition.None else fadeOut(BenMotion.arc()),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.32f))
+                .background(ScrimColor.copy(alpha = 0.5f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -43,3 +44,6 @@ fun Scrim(visible: Boolean, onClick: () -> Unit, clickLabel: String?, instant: B
         )
     }
 }
+
+/** Arc's darkContainer (#1A1B1E). */
+private val ScrimColor = Color(0xFF1A1B1E)
