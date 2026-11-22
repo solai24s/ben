@@ -288,3 +288,8 @@ Not tried on the phone yet: everything below needs your eyes.
 - [ ] When a card is thrown, the neighbour slides in at the same time, quickly, with no bounce. The thrown card flies off smoothly (no speeding up any more).
 - [ ] Throw two or three cards fast in a row: all close. Close the last card on the right, and the only tab: both work as before.
 - [ ] If closing still feels hard, tell me: Ben logs every release (I can read it over USB).
+
+## Closing a tab actually works now (v1.50)
+- [ ] 1.46-1.49 never closed a tab: the release code used the card's position from before the switcher had placed it (missing), so it snapped the card straight back. Now: flick a card up and it closes.
+- [ ] Let go without a flick: it closes only if dragged past half the screen; otherwise it springs back with a bounce (no instant snap).
+- [ ] Clear All Tabs still works.

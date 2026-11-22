@@ -179,7 +179,11 @@ fun TabSwitcher(
                 )
             }
         }
+        // The handlers below (release, Clear All, card positions) are created once and kept by
+        // Compose, so they must read these live: a plain `focusBounds` would stay at its very
+        // first value (null, before the carousel was placed). That stopped every close in 1.46-1.48.
         val currentFocusBounds by rememberUpdatedState(focusBounds)
+        val currentStride by rememberUpdatedState(stridePx)
 
         LaunchedEffect(Unit) {
             snapshotFlow { pager.isScrollInProgress }.collect { if (it) swipe.settle() }
@@ -221,9 +225,9 @@ fun TabSwitcher(
         // Where card [index] of the carousel is drawn on screen (its left edge, px), including
         // any slide-in still under way.
         fun slotLeft(index: Int): Float {
-            val card = focusBounds ?: return 0f
+            val card = currentFocusBounds ?: return 0f
             val pages = index - pager.currentPage - pager.currentPageOffsetFraction
-            return card.left + pages * stridePx + (if (index >= shiftFrom) shift else 0f)
+            return card.left + pages * currentStride + (if (index >= shiftFrom) shift else 0f)
         }
 
         val flySpeedPx = with(density) { MinFlySpeed.toPx() }
@@ -241,7 +245,7 @@ fun TabSwitcher(
         // - its tab is closed when the slot has closed.
         fun release(id: String, velocity: Float) {
             val index = shown.indexOfFirst { it.id == id }
-            if (index < 0 || focusBounds == null) { swipe.settle(); return }
+            if (index < 0 || currentFocusBounds == null) { swipe.settle(); return }
             val from = swipe.offset.value
             val at = swipe.release(id, velocity, decay, screenHeightPx) ?: return
             val flyer = FlyingCard(shown[index], left = slotLeft(index), start = from)
@@ -254,12 +258,12 @@ fun TabSwitcher(
                 // be sliding in from an earlier close).
                 if (index != shown.lastIndex) {
                     val next = index + 1
-                    shift = stridePx + (if (next >= shiftFrom) shift else 0f)
+                    shift = currentStride + (if (next >= shiftFrom) shift else 0f)
                     shiftFrom = index // the right neighbour and everything after it move left
                     pager.requestScrollToPage(index)
                 } else {
                     val next = index - 1
-                    shift = -stridePx + (if (next >= shiftFrom) shift else 0f)
+                    shift = -currentStride + (if (next >= shiftFrom) shift else 0f)
                     shiftFrom = 0 // closing the last card: the left neighbour moves right
                     pager.requestScrollToPage(index - 1)
                 }
@@ -290,7 +294,7 @@ fun TabSwitcher(
         // its neighbours [ClearStagger] later); once the last one is gone every tab closes.
         fun clearAll() {
             if (clearing || exiting) return
-            val card = focusBounds ?: return
+            val card = currentFocusBounds ?: return
             swipe.settle()
             clearing = true
             clearTime = 0f
