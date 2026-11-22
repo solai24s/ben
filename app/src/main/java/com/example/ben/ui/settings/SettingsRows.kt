@@ -1,5 +1,6 @@
 package com.example.ben.ui.settings
 
+import com.example.ben.ui.common.rememberHaptics
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -132,11 +133,15 @@ fun SettingsSwitchRow(
     subtitle: String? = null,
     enabled: Boolean = true,
 ) {
+    val haptics = rememberHaptics()
     SettingsRow(
         label = label,
         icon = icon,
         subtitle = subtitle,
-        modifier = Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+        modifier = Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch) {
+            haptics.toggle(it)
+            onChange(it)
+        },
         trailing = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
     )
 }

@@ -279,6 +279,7 @@ fun TabSwitcher(
                                 card.start(cardZoom = if (centredNow) 1f - progress.value else 0f, zoomDrag = zoomDrag)
                             },
                             onDragStopped = { velocity ->
+                                val wasThrown = card.thrown
                                 card.release(
                                     velocity = velocity,
                                     decay = decay,
@@ -287,6 +288,7 @@ fun TabSwitcher(
                                     onClosed = { cardClosed(tab.id) },
                                     onSettle = { stopDragging(tab.id) },
                                 )
+                                if (card.thrown && !wasThrown) haptics.light() // thrown away
                             },
                         ),
                 )

@@ -1,5 +1,6 @@
 package com.example.ben.ui.menu
 
+import com.example.ben.ui.common.rememberHaptics
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -75,6 +76,10 @@ fun FindPill(
         exit = slideOutVertically(BenMotion.slide) { it } + fadeOut(BenMotion.arc()),
     ) {
         val focusRequester = remember { FocusRequester() }
+        val haptics = rememberHaptics()
+        // A search that finds nothing gets a short "no".
+        val nothingFound = text.isNotEmpty() && find.searched && find.total == 0
+        LaunchedEffect(nothingFound) { if (nothingFound) haptics.reject() }
         val focusManager = LocalFocusManager.current
         val keyboard = LocalSoftwareKeyboardController.current
         LaunchedEffect(Unit) {
@@ -146,10 +151,10 @@ fun FindPill(
                             modifier = Modifier.padding(horizontal = 8.dp),
                         )
                     }
-                    IconButton(onClick = onPrevious, enabled = find.total > 0) {
+                    IconButton(onClick = { haptics.tick(); onPrevious() }, enabled = find.total > 0) {
                         Icon(painterResource(R.drawable.ic_expand_less), stringResource(R.string.find_previous))
                     }
-                    IconButton(onClick = onNext, enabled = find.total > 0) {
+                    IconButton(onClick = { haptics.tick(); onNext() }, enabled = find.total > 0) {
                         Icon(painterResource(R.drawable.ic_expand_more), stringResource(R.string.find_next))
                     }
                     IconButton(

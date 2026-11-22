@@ -1,5 +1,6 @@
 package com.example.ben.ui.search
 
+import com.example.ben.ui.common.rememberHaptics
 import com.example.ben.ui.theme.BenMotion
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
@@ -67,6 +68,7 @@ fun SearchCardList(
     modifier: Modifier = Modifier,
     topPadding: Dp = 0.dp,
 ) {
+    val haptics = rememberHaptics()
     // The pin showing its ✕ badge (after a long-press), if any.
     var removing by remember { mutableStateOf<String?>(null) }
 
@@ -129,7 +131,12 @@ fun SearchCardList(
                                 showRemove = removing == pin.url,
                                 onOpen = {
                                     // While a ✕ is showing, a tap just puts the tiles back to normal.
-                                    if (removing != null) removing = null else onOpenPin(pin.url)
+                                    if (removing != null) {
+                                        removing = null
+                                    } else {
+                                        haptics.light()
+                                        onOpenPin(pin.url)
+                                    }
                                 },
                                 onLongPress = { removing = pin.url },
                                 onRemove = {
@@ -198,6 +205,7 @@ private fun SearchRow(
     icon: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = rememberHaptics()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -205,7 +213,10 @@ private fun SearchRow(
             // icon itself can line up with the pill's left edge.
             .bleed(RowBleed)
             .clip(BenShapes.rowShape)
-            .clickable(onClick = onClick)
+            .clickable {
+                haptics.light()
+                onClick()
+            }
             .padding(horizontal = RowBleed, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),

@@ -202,7 +202,7 @@ fun PageMenu(
                                     isPinned = isPinned,
                                     hasPage = hasPage,
                                     onTogglePin = {
-                                        if (!isPinned) bouncePill()
+                                        if (!isPinned) bouncePill() else haptics.toggle(false)
                                         actions.togglePin()
                                     },
                                     onFind = actions.find,

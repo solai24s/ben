@@ -1,5 +1,7 @@
 package com.example.ben.ui.browser
 
+import com.example.ben.ui.common.rememberHaptics
+import com.example.ben.ui.common.Haptics
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.calculateTargetValue
@@ -62,7 +64,13 @@ import kotlin.math.abs
 
 /** The bar swipe's state. One per browser screen. */
 @Stable
-class BarSwipe(private val decay: DecayAnimationSpec<Float>, private val scope: CoroutineScope) {
+class BarSwipe(
+    private val decay: DecayAnimationSpec<Float>,
+    private val scope: CoroutineScope,
+    private val haptics: Haptics,
+) {
+    private var armed = false
+
     /** -1..1 (see above). */
     val progress = Animatable(0f)
 
@@ -113,6 +121,12 @@ class BarSwipe(private val decay: DecayAnimationSpec<Float>, private val scope: 
         val tab = if (travel == 0f) null else neighbour(right = travel > 0f)
         incoming = tab
         val next = if (tab == null) 0f else (travel / width).coerceIn(-1f, 1f)
+        // A tick when the drag passes the point where letting go switches tab (and back).
+        val nowArmed = abs(next) >= SwitchFraction
+        if (nowArmed != armed) {
+            armed = nowArmed
+            if (nowArmed) haptics.thresholdReached() else haptics.thresholdLeft()
+        }
         // Nothing on that side: the bar moves with resistance instead.
         val pull = if (tab == null) travel * EdgeResistance else 0f
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -136,6 +150,7 @@ class BarSwipe(private val decay: DecayAnimationSpec<Float>, private val scope: 
         }
         val tab = incoming
         busy = true
+        armed = false
         scope.launch { edge.animateTo(0f, BenMotion.arc()) }
         scope.launch {
             progress.animateTo(target, BenMotion.arc())
@@ -155,7 +170,8 @@ class BarSwipe(private val decay: DecayAnimationSpec<Float>, private val scope: 
 fun rememberBarSwipe(): BarSwipe {
     val decay = rememberSplineBasedDecay<Float>()
     val scope = rememberCoroutineScope()
-    return remember { BarSwipe(decay, scope) }
+    val haptics = rememberHaptics()
+    return remember { BarSwipe(decay, scope, haptics) }
 }
 
 /** Makes the bottom bar swipeable sideways. [width] = the screen width in px. */

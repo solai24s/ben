@@ -1,5 +1,6 @@
 package com.example.ben.ui.menu
 
+import com.example.ben.ui.common.rememberHaptics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +46,7 @@ fun MenuRows(
     onSiteSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = rememberHaptics()
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -71,19 +73,19 @@ fun MenuRows(
             detail = stringResource(R.string.zoom_value, zoomPercent),
             onClick = null,
         ) {
-            IconButton(onClick = onZoomOut, enabled = enabled && zoomPercent > SitePrefs.MIN_ZOOM) {
+            IconButton(onClick = { haptics.tick(); onZoomOut() }, enabled = enabled && zoomPercent > SitePrefs.MIN_ZOOM) {
                 Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.zoom_out))
             }
-            IconButton(onClick = onZoomIn, enabled = enabled && zoomPercent < SitePrefs.MAX_ZOOM) {
+            IconButton(onClick = { haptics.tick(); onZoomIn() }, enabled = enabled && zoomPercent < SitePrefs.MAX_ZOOM) {
                 Icon(painterResource(R.drawable.ic_add), stringResource(R.string.zoom_in))
             }
         }
         MenuRow(
             icon = painterResource(R.drawable.ic_desktop),
             label = stringResource(R.string.desktop_site),
-            onClick = onToggleDesktop.takeIf { enabled },
+            onClick = { haptics.toggle(!desktopMode); onToggleDesktop() }.takeIf { enabled },
         ) {
-            Checkbox(checked = desktopMode, onCheckedChange = { onToggleDesktop() }, enabled = enabled)
+            Checkbox(checked = desktopMode, onCheckedChange = { haptics.toggle(it); onToggleDesktop() }, enabled = enabled)
         }
         MenuRow(
             icon = painterResource(R.drawable.ic_tune),

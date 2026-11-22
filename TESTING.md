@@ -376,3 +376,11 @@ Open 3+ tabs first.
 - [ ] Voice search, Share, Set as default browser, Downloads, Export Data: when you come back from them, no search card pops up.
 - [ ] Rotate the phone: no search card pops up.
 - [ ] With Auto-Open Keyboard off (App Settings), the card opens without the keyboard.
+
+## More haptics (v1.62)
+- [ ] Swipe the bar sideways slowly: a tick when you pass the point where letting go switches tab, another when you pull back under it.
+- [ ] Pull the search card or page menu down slowly: a tick when letting go would close it (and when you pull back up).
+- [ ] Flick a tab card away in the switcher: a light tick as it's thrown.
+- [ ] Site Settings, App Settings and Global Site Settings switches, and Desktop Site: an on / off toggle feel. Unpinning a page: an "off" feel (pinning keeps its tick + bounce).
+- [ ] Zoom + / −: a tick per step. Find ⌃ / ⌄: a tick per jump; typing something with no matches: a short "no" buzz.
+- [ ] Tapping a History row, a suggestion or a pin tile: a light tick.

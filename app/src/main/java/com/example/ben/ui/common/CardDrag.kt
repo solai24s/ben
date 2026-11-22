@@ -47,11 +47,22 @@ class CardDrag(private val decay: DecayAnimationSpec<Float>) {
 
     suspend fun reset() = offset.snapTo(0f)
 
+    internal var haptics: Haptics? = null
+    private var pastClose = false
+
     internal fun snap(scope: CoroutineScope, value: Float) {
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { offset.snapTo(value.coerceAtLeast(0f)) }
+        val next = value.coerceAtLeast(0f)
+        // A tick when the pull passes the point where letting go closes the card (and back).
+        val past = sheetHeight > 0f && next > CloseFraction * sheetHeight
+        if (past != pastClose) {
+            pastClose = past
+            if (past) haptics?.thresholdReached() else haptics?.thresholdLeft()
+        }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { offset.snapTo(next) }
     }
 
     internal suspend fun release(velocity: Float, onDismiss: () -> Unit) {
+        pastClose = false
         val projected = decay.calculateTargetValue(offset.value, velocity)
         if (offset.value > 0f && projected > CloseFraction * sheetHeight) {
             onDismiss()
@@ -75,6 +86,7 @@ fun rememberCardDrag(): CardDrag {
 @Composable
 fun Modifier.cardSheet(drag: CardDrag, enabled: Boolean, onDismiss: () -> Unit): Modifier {
     val scope = rememberCoroutineScope()
+    drag.haptics = rememberHaptics()
     val enabledNow by rememberUpdatedState(enabled)
     val dismissNow by rememberUpdatedState(onDismiss)
     val connection = remember(drag) {
