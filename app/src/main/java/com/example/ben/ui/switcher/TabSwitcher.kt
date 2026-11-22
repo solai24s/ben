@@ -46,7 +46,10 @@ import androidx.compose.ui.unit.dp
 import com.example.ben.browser.BrowserTab
 import com.example.ben.engine.TabThumbnails
 import com.example.ben.ui.common.rememberHaptics
+import com.example.ben.ui.theme.BenMotion
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -97,6 +100,7 @@ fun TabSwitcher(
     val openTab by rememberUpdatedState(onOpenTab)
     val closeTab by rememberUpdatedState(onCloseTab)
     val finished by rememberUpdatedState(onClosed)
+    val clearAllTabs by rememberUpdatedState(onClearAll)
 
     // Most recently used first (Arc). Fixed for this visit: closed tabs drop out, new ones go first.
     var order by remember { mutableStateOf(recentFirst(tabs, activeTabId)) }
@@ -123,6 +127,9 @@ fun TabSwitcher(
     var activeThumbnail by remember { mutableStateOf<ImageBitmap?>(null) }
     var postDeletion by remember { mutableStateOf(false) } // a card was closed in this visit
     var opening by remember { mutableStateOf<Job?>(null) }
+    var clearing by remember { mutableStateOf(false) } // Clear All's throw is running
+    // Each card's drag state, by tab id (Clear All throws the visible ones).
+    val cards = remember { HashMap<String, TabCardDrag>() }
 
     // Zoom to the page; the switcher closes only if it actually gets there (a drag can catch it).
     suspend fun zoomToPage() {
@@ -171,7 +178,7 @@ fun TabSwitcher(
         snapshotFlow { progress.value < 0.5f }.drop(1).collect { haptics.keyboardTap() }
     }
 
-    BackHandler(enabled = backEnabled && order.isNotEmpty()) {
+    BackHandler(enabled = backEnabled && order.isNotEmpty() && !clearing) {
         order.firstOrNull()?.let { open(it.id) }
     }
 
@@ -200,6 +207,28 @@ fun TabSwitcher(
         val zoom = 1f - progress.value
         val slotWidth = geometry.slotWidth(zoom)
 
+        // Clear All (Ben's own, approved in 1.43; Arc has no animation here): the visible cards
+        // fly off the top like thrown cards, the centre one first and each neighbour
+        // [ClearStaggerMs] later; then every tab closes.
+        fun clearAll() {
+            if (clearing) return
+            clearing = true
+            haptics.medium()
+            val centre = centred
+            val visible = list.layoutInfo.visibleItemsInfo.mapNotNull { item ->
+                order.getOrNull(item.index)?.let { tab -> cards[tab.id]?.let { item.index to it } }
+            }
+            scope.launch {
+                visible.map { (index, card) ->
+                    launch {
+                        delay((abs(index - centre) * ClearStaggerMs * BenMotion.speed.duration).toLong())
+                        card.throwAway(screenHeight)
+                    }
+                }.joinAll()
+                clearAllTabs()
+            }
+        }
+
         // A light tick each time a card passes the centre.
         val halfSlot by rememberUpdatedState(slotWidth / 2f)
         LaunchedEffect(list) {
@@ -212,16 +241,16 @@ fun TabSwitcher(
             modifier = Modifier
                 .fillMaxSize()
                 // Empty space opens the most recent tab.
-                .clickable(interactionSource = null, indication = null) {
+                .clickable(interactionSource = null, indication = null, enabled = !clearing) {
                     order.firstOrNull()?.let { open(it.id) }
                 },
             contentPadding = with(density) { PaddingValues(horizontal = ((geometry.width - slotWidth) / 2f).toDp()) },
             reverseLayout = true,
             flingBehavior = fling,
-            userScrollEnabled = ready,
+            userScrollEnabled = ready && !clearing,
         ) {
             itemsIndexed(order, key = { _, tab -> tab.id }) { index, tab ->
-                val card = remember(tab.id) { TabCardDrag() }
+                val card = remember(tab.id) { cards.getOrPut(tab.id) { TabCardDrag() } }
                 val isCentred = index == centred
                 // Read live inside the gesture handlers (Compose keeps them between frames).
                 val centredNow by rememberUpdatedState(isCentred)
@@ -241,10 +270,11 @@ fun TabSwitcher(
                     showTitle = card.slot.value == 1f,
                     lift = { card.lift.value },
                     gestures = Modifier
-                        .clickable(interactionSource = null, indication = null) { open(tab.id) }
+                        .clickable(interactionSource = null, indication = null, enabled = !clearing) { open(tab.id) }
                         .draggable(
                             state = dragState,
                             orientation = Orientation.Vertical,
+                            enabled = !clearing,
                             onDragStarted = {
                                 card.start(cardZoom = if (centredNow) 1f - progress.value else 0f, zoomDrag = zoomDrag)
                             },
@@ -264,14 +294,17 @@ fun TabSwitcher(
         }
 
         ClearAllButton(
-            visible = postDeletion && progress.value == 1f && order.isNotEmpty(),
-            onClick = onClearAll,
+            visible = postDeletion && progress.value == 1f && order.isNotEmpty() && !clearing,
+            onClick = { clearAll() },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = bottomBarHeight + navBar + 16.dp),
         )
     }
 }
+
+/** Clear All: how long after a card its next neighbour out is thrown (ms, at Smooth speed). */
+private const val ClearStaggerMs = 60f
 
 /** The current tab first, then the rest by when they were last used (newest first). */
 private fun recentFirst(tabs: List<BrowserTab>, activeTabId: String?): List<BrowserTab> {

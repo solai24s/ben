@@ -41,6 +41,13 @@ class TabCardDrag {
     var thrown = false
         private set
 
+    /** Clear All: the card flies [distance] px up (like a thrown card) and can't be grabbed. */
+    suspend fun throwAway(distance: Float) {
+        thrown = true
+        finger = null
+        lift.animateTo(lift.value - distance, SwitcherMotion.Throw)
+    }
+
     fun start(cardZoom: Float, zoomDrag: Float) {
         if (thrown) return
         finger = zoomDrag * cardZoom

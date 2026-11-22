@@ -318,3 +318,7 @@ Open 4+ tabs first.
 - [ ] Opening the switcher: the card starts square (full screen) and rounds off as it shrinks; it's slower than 1.52, so this is visible.
 - [ ] Everything else (search card, page menu, bar, pins, settings) feels the same as before (the knob is on Smooth).
 - To change the speed of everything: `BenMotion.speed` in `app/src/main/java/com/example/ben/ui/theme/Motion.kt` = `MotionSpeed.Relaxed`, `Smooth` or `Snappy`.
+
+## Clear All throws the cards (v1.54)
+- [ ] With 4+ tabs, close one, then tap Clear All Tabs: a confirm vibration, the middle card flies off the top first, its neighbours a moment after, then Ben's empty page shows.
+- [ ] While it's running, tapping or swiping cards does nothing, and the button is gone.
