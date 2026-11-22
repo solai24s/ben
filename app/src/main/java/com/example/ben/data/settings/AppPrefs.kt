@@ -55,6 +55,8 @@ class AppPrefs private constructor(context: Context) {
 
     fun setShowStatusBar(on: Boolean) = change({ copy(showStatusBar = on) }) { it[STATUS_BAR] = on }
 
+    fun setDarkMode(on: Boolean) = change({ copy(darkMode = on) }) { it[DARK_MODE] = on }
+
     fun setGlobalSwitch(switch: SiteSwitch, on: Boolean) =
         change({ copy(globalSwitches = globalSwitches + (switch to on)) }) { it[globalKey(switch)] = on }
 
@@ -79,6 +81,7 @@ class AppPrefs private constructor(context: Context) {
             allowTranslate = p[TRANSLATE] ?: defaults.allowTranslate,
             hapticFeedback = p[HAPTICS] ?: defaults.hapticFeedback,
             showStatusBar = p[STATUS_BAR] ?: defaults.showStatusBar,
+            darkMode = p[DARK_MODE] ?: defaults.darkMode,
             globalSwitches = SiteSwitch.entries.associateWith { p[globalKey(it)] ?: true },
             languages = p[LANGUAGES]?.split(",")?.filter { it.isNotBlank() } ?: defaults.languages,
             primaryLanguage = p[PRIMARY_LANGUAGE] ?: defaults.primaryLanguage,
@@ -93,6 +96,7 @@ class AppPrefs private constructor(context: Context) {
         private val TRANSLATE = booleanPreferencesKey("allow_translate")
         private val HAPTICS = booleanPreferencesKey("haptic_feedback")
         private val STATUS_BAR = booleanPreferencesKey("show_status_bar")
+        private val DARK_MODE = booleanPreferencesKey("dark_mode")
         private val LANGUAGES = stringPreferencesKey("languages")
         private val PRIMARY_LANGUAGE = stringPreferencesKey("primary_language")
         private fun globalKey(switch: SiteSwitch) = booleanPreferencesKey("global/" + switch.name)

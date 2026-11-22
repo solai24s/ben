@@ -396,3 +396,10 @@ Open 3+ tabs first.
 - [ ] With the launcher's themed icons on, Ben's icon is the same mark in the theme's colour.
 - [ ] Close every tab (swipe them away or Clear All): the empty page shows Ben's mark in the middle (line art, wallpaper colours fading top-left to bottom-right) instead of the old "B". It still slides in and wobbles when tapped. Check it in light and dark mode.
 - [ ] The tab switcher's background is the plain soft gradient again (no mark).
+
+## Dark mode switch (v1.66)
+- [ ] App Settings > Customisation has a Dark mode switch at the top (on by default).
+- [ ] Turn it off with the phone in dark mode: Ben turns light (search card, menus, settings, switcher, empty page) and pages that have a light/dark look show their light one. On again: dark.
+- [ ] Change the phone's own dark mode (quick settings): Ben doesn't change.
+- [ ] Close Ben fully and reopen: it keeps your choice, with no flash of the other look.
+- [ ] Force Dark (Site Settings) only darkens pages while Ben's Dark mode is on.

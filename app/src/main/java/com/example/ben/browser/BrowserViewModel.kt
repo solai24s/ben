@@ -4,7 +4,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.channels.Channel
 import com.example.ben.R
 import android.app.Application
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -56,10 +55,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         runtime = GeckoEngine.runtime(application),
         database = database,
         sitePrefs = sitePrefs,
-        isDarkMode = {
-            val nightMode = application.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-            nightMode == Configuration.UI_MODE_NIGHT_YES
-        },
+        isDarkMode = { appPrefs.current.darkMode },
         thumbnails = thumbnails,
         scope = viewModelScope,
         archiveAfterMs = { appPrefs.current.archiveAfter.millis },

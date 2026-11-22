@@ -5,7 +5,10 @@ import com.example.ben.data.settings.AppPrefs
 import kotlinx.coroutines.launch
 import androidx.lifecycle.lifecycleScope
 import com.example.ben.ReturnTrip
+import android.app.UiModeManager
 import android.content.Intent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -23,6 +26,11 @@ import com.example.ben.ui.theme.BenTheme
 /** Ben's only activity. */
 class MainActivity : ComponentActivity() {
 
+    companion object {
+        /** The dark mode last handed to Android in this process (null = not yet). */
+        private var appliedDarkMode: Boolean? = null
+    }
+
     private val viewModel: BrowserViewModel by viewModels()
     private val searchViewModel: SearchViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
@@ -37,15 +45,20 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState != null) ReturnTrip.expect()
         enableEdgeToEdge()
         applyStatusBar()
+        val appPrefs = AppPrefs.get(this)
+        applyDarkMode(appPrefs.current.darkMode)
         setContent {
-            BenTheme {
+            val settings by appPrefs.settings.collectAsState()
+            BenTheme(darkTheme = settings.darkMode) {
                 BrowserScreen(viewModel, searchViewModel, settingsViewModel)
             }
         }
-        // Customisation (App Settings): haptic feedback and the status bar, applied as they change.
+        // Customisation (App Settings): haptic feedback, the status bar and dark mode, applied as
+        // they change.
         lifecycleScope.launch {
-            AppPrefs.get(this@MainActivity).settings.collect { settings ->
+            appPrefs.settings.collect { settings ->
                 Haptics.enabled = settings.hapticFeedback
+                applyDarkMode(settings.darkMode)
                 if (settings.showStatusBar != showStatusBar) {
                     showStatusBar = settings.showStatusBar
                     applyStatusBar()
@@ -70,6 +83,20 @@ class MainActivity : ComponentActivity() {
             openedForLink = true // straight to the link, no search card
             viewModel.openFromOtherApp(url)
         }
+    }
+
+    /**
+     * App Settings > Customisation > Dark mode, independent of the phone: Android's per-app night
+     * mode (it remembers it across restarts), so Ben's resources, its window and the engine all
+     * see Ben's choice. Asked once per change; if the screen's look differs, Android rebuilds the
+     * screen (as it does for a phone theme change), and Compose already shows the right colours.
+     */
+    private fun applyDarkMode(dark: Boolean) {
+        if (appliedDarkMode == dark) return
+        appliedDarkMode = dark
+        getSystemService(UiModeManager::class.java).setApplicationNightMode(
+            if (dark) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO,
+        )
     }
 
     // App Settings → Customisation → Status bar. Off (the default) = full screen.

@@ -8,8 +8,9 @@ import com.example.ben.R
 import com.example.ben.settings.SettingsViewModel
 
 /**
- * Customisation (owner, 2026-11-22): Ben's haptic feedback (on by default) and the status bar
- * (off by default: Ben runs full screen, immersive; on shows the clock, battery and notifications).
+ * Customisation (owner, 2026-11-22): dark mode (Ben's own choice, on by default; the phone's
+ * light/dark setting is ignored), haptic feedback (on by default) and the status bar (off by
+ * default: Ben runs full screen, immersive; on shows the clock, battery and notifications).
  */
 @Composable
 fun CustomisationScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
@@ -18,6 +19,12 @@ fun CustomisationScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     SettingsScaffold(title = stringResource(R.string.customisation), onBack = onBack) {
         item {
             SettingsGroup(header = null) {
+                SettingsSwitchRow(
+                    label = stringResource(R.string.dark_mode),
+                    subtitle = stringResource(R.string.dark_mode_subtitle),
+                    checked = settings.darkMode,
+                    onChange = viewModel::setDarkMode,
+                )
                 SettingsSwitchRow(
                     label = stringResource(R.string.haptic_feedback),
                     subtitle = stringResource(R.string.haptic_feedback_subtitle),

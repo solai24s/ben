@@ -21,7 +21,7 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Small readable files, one screen or component per file.
 
 ## Tech stack
-- Material You dynamic color, follows the system light/dark setting.
+- Material You dynamic color. Light/dark is Ben's own Dark mode switch (App Settings > Customisation), not the phone's setting.
 - GeckoView **stable** channel (`org.mozilla.geckoview:geckoview`) from `https://maven.mozilla.org/maven2/`. **Never use Android WebView.**
 - Single activity. ViewModel + StateFlow. One `TabManager` owns all tabs and GeckoSessions. **Only one GeckoRuntime.**
 - Room for tabs/pins/history/archive. DataStore (Preferences) for app and per-site settings.
@@ -57,7 +57,7 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 
 ## Current status
 - **Phase 9 built** (settings, archive, languages, search engines, clear data, default browser, downloads).
-- **Chapter 2 fixes built** (`fix_spec.md`, feedback after Phases 0-9), then the owner's follow-up tweaks to the search card, micro tab and macro tab (see the 2026-11-22 decisions), then the Arc switch-over (`docs/arc-vs-ben.md`). Version **1.65**. Phase 10 (SPEC_PART2 §10) comes after and waits for the owner's go.
+- **Chapter 2 fixes built** (`fix_spec.md`, feedback after Phases 0-9), then the owner's follow-up tweaks to the search card, micro tab and macro tab (see the 2026-11-22 decisions), then the Arc switch-over (`docs/arc-vs-ben.md`). Version **1.66**. Phase 10 (SPEC_PART2 §10) comes after and waits for the owner's go.
 - **Macro tab (tab switcher) work in progress.** The owner's status of its activities: entering and opening a tab work well now (zoom shows the whole page, top strip is part of the card); **closing and clearing tabs were rebuilt and approved by the owner (v1.43)**; Clear All / New tab / Settings are fine. Also open: restored tabs titled "New tab" (Known issues).
 - **Change App Icon is implemented but hidden.** To enable, add a row in App Settings → Defaults that opens an icon picker (`settings/AppIconManager`, aliases in AndroidManifest.xml).
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
@@ -179,3 +179,4 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - 2026-11-22: v1.63: App Settings → Customisation (`ui/settings/CustomisationScreen.kt`, row under Global Site Settings): Haptic feedback (default on; `Haptics.enabled` gates every vibration) and Status bar (default off = sticky immersive; on = always shown). MainActivity collects AppPrefs and applies both live. BrowserScreen sets light/dark status-bar icons from the strip colour (or the surface in the switcher / empty page).
 - 2026-11-22: v1.64: Ben's real mark (owner's `Icons=)/Ben.svg`, line art) is the launcher icon and the switcher background. Icon: the lines in a system_accent1_600 to system_accent3_600 gradient on system_accent1_100 (framework Material You colours, so it follows the wallpaper), 50dp tall in the 108dp canvas; a monochrome layer for themed icons. The old mipmap webps were deleted (minSdk 31 always uses the adaptive icon). Switcher: BenGradient + `BenMarkLines` (Compose, 8dp lines, primary to tertiary at 30% alpha, 32/48dp padding; knobs in `SwitcherBackground.kt`). The path is in both `BenMarkLines.kt` and the two launcher XMLs.
 - 2026-11-22: v1.65: the owner meant the empty page's big "B", not the switcher background. The switcher is back to BenGradient only; `BenMark` (easter egg page) now draws the mark with `BenMarkLines`: 160dp tall, 6dp lines, primary to tertiary.
+- 2026-11-22: v1.66: Dark mode switch in Customisation (owner: independent of the system; default on). `AppSettings.darkMode` drives BenTheme directly, Android's per-app night mode (`UiModeManager.setApplicationNightMode`, remembered by Android across restarts, so resources/window/status bar match and there's no flash), GeckoView's `preferredColorScheme` (pages' prefers-color-scheme) and Force Dark (`isDarkMode` reads the setting). Toggling rebuilds the activity once, like a phone theme change.

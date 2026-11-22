@@ -48,6 +48,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setAllowTranslate(on: Boolean) = prefs.setAllowTranslate(on)
     fun setHapticFeedback(on: Boolean) = prefs.setHapticFeedback(on)
     fun setShowStatusBar(on: Boolean) = prefs.setShowStatusBar(on)
+
+    fun setDarkMode(on: Boolean) = prefs.setDarkMode(on)
     fun setGlobalSwitch(switch: SiteSwitch, on: Boolean) = prefs.setGlobalSwitch(switch, on)
 
     /**

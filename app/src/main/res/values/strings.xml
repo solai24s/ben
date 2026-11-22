@@ -58,6 +58,8 @@
     <string name="section_global">Global</string>
     <string name="customisation">Customisation</string>
     <string name="customisation_subtitle">Haptic feedback, status bar</string>
+    <string name="dark_mode">Dark mode</string>
+    <string name="dark_mode_subtitle">Ben\'s own setting, whatever the phone uses</string>
     <string name="haptic_feedback">Haptic feedback</string>
     <string name="haptic_feedback_subtitle">Small vibrations when you tap, swipe and switch things</string>
     <string name="status_bar">Status bar</string>

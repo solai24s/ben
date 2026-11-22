@@ -56,6 +56,8 @@ object GeckoEngine {
             .contentBlocking(contentBlocking)
             // Preferred languages, sent to websites (SPEC_PART2 §6).
             .locales(Languages.ordered(appPrefs.current).toTypedArray())
+            // Light/dark for websites (prefers-color-scheme) follows Ben's Dark mode, not the phone.
+            .preferredColorScheme(colorScheme(appPrefs.current.darkMode))
             // Page and extension console messages go to logcat in debug builds only (on the phone).
             .consoleOutput(appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
             .aboutConfigEnabled(false)
@@ -84,8 +86,19 @@ object GeckoEngine {
                     .drop(1)
                     .collect { runtime.settings.setLocales(it.toTypedArray()) }
             }
+            // Dark mode changed: pages switch their light/dark look.
+            scope.launch {
+                appPrefs.settings
+                    .map { it.darkMode }
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .collect { runtime.settings.setPreferredColorScheme(colorScheme(it)) }
+            }
         }
     }
+
+    private fun colorScheme(dark: Boolean) =
+        if (dark) GeckoRuntimeSettings.COLOR_SCHEME_DARK else GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
 
     private fun setTrackerBlocking(runtime: GeckoRuntime, on: Boolean) {
         runtime.settings.contentBlocking
