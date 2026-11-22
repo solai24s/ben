@@ -391,7 +391,8 @@ Open 3+ tabs first.
 - [ ] Status bar on: the clock, battery and notification icons stay at the top (no more full screen); they're dark on light pages / light on dark ones. Off: full screen again (swipe down from the top edge to peek).
 - [ ] Both choices are kept after closing and reopening Ben.
 
-## Ben's icon and switcher background (v1.64)
+## Ben's icon and empty-page mark (v1.64, v1.65)
 - [ ] The app icon is Ben's mark (the "b" with the "e" inside) in your wallpaper's colours on a light tint of them. Change the wallpaper: the icon follows (the launcher may need a moment or a restart).
 - [ ] With the launcher's themed icons on, Ben's icon is the same mark in the theme's colour.
-- [ ] Open the tab switcher: the mark is drawn large behind the cards in faint wallpaper-coloured lines, over the usual soft gradient. Check it in light and dark mode.
+- [ ] Close every tab (swipe them away or Clear All): the empty page shows Ben's mark in the middle (line art, wallpaper colours fading top-left to bottom-right) instead of the old "B". It still slides in and wobbles when tapped. Check it in light and dark mode.
+- [ ] The tab switcher's background is the plain soft gradient again (no mark).
