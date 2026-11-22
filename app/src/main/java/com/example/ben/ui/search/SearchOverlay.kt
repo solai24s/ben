@@ -40,7 +40,7 @@ import com.example.ben.data.history.HistoryEntry
 import com.example.ben.data.pins.PinEntity
 import com.example.ben.search.Suggestion
 import com.example.ben.ui.common.Scrim
-import com.example.ben.ui.common.pullsCardDown
+import com.example.ben.ui.common.cardSheet
 import com.example.ben.ui.common.rememberCardDrag
 import com.example.ben.ui.common.restingCardHeight
 import com.example.ben.ui.theme.BenMotion
@@ -158,8 +158,6 @@ fun SearchOverlay(
                     // "Auto-Open Keyboard" applies to new searches; editing an address always opens it.
                     autoOpenKeyboard = autoOpenKeyboard || mode == SearchMode.EditCurrentPage,
                     morphProgress = { morph.value },
-                    // Pull the card down by its pill to close it (fix spec §6).
-                    pillModifier = Modifier.pullsCardDown(drag, enabled = !morphing, onDismiss = dismiss),
                     modifier = Modifier
                         // Fixed at 2/3 of the screen; during the morph it grows to full screen.
                         .layout { measurable, constraints ->
@@ -167,6 +165,8 @@ fun SearchOverlay(
                             val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
                             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                         }
+                        // Pull anywhere on the card to close it (Arc's sheets).
+                        .cardSheet(drag, enabled = !morphing, onDismiss = dismiss)
                         .offset { IntOffset(0, drag.offset.value.roundToInt()) },
                     contentModifier = Modifier.animateEnterExit(
                         enter = fadeIn(BenMotion.fadeIn()),

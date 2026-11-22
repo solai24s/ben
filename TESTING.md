@@ -322,3 +322,9 @@ Open 4+ tabs first.
 ## Clear All throws the cards (v1.54)
 - [ ] With 4+ tabs, close one, then tap Clear All Tabs: a confirm vibration, the middle card flies off the top first, its neighbours a moment after, then Ben's empty page shows.
 - [ ] While it's running, tapping or swiping cards does nothing, and the button is gone.
+
+## Pull the sheets down from anywhere (v1.55, switch-over item 2)
+- [ ] Search card: pull down anywhere on it (the pill, the Pinned row, the History list): it follows your finger. A quick flick down closes it; a slow pull less than about a third of the card's height springs back (with its bounce).
+- [ ] With a long History list scrolled down: pulling down scrolls the list back to the top first, then the card moves. Pulling back up brings the card home before the list scrolls again.
+- [ ] Page menu: pull down anywhere (address pill, tiles, rows): same rules. In Site Settings too.
+- [ ] Taps on tiles, rows and pins still work normally.

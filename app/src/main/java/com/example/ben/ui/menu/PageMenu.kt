@@ -48,7 +48,7 @@ import com.example.ben.browser.SiteSettings
 import com.example.ben.data.SiteSwitch
 import com.example.ben.ui.browser.LoadingBar
 import com.example.ben.ui.common.Scrim
-import com.example.ben.ui.common.pullsCardDown
+import com.example.ben.ui.common.cardSheet
 import com.example.ben.ui.common.rememberCardDrag
 import com.example.ben.ui.common.rememberHaptics
 import com.example.ben.ui.common.restingCardHeight
@@ -128,7 +128,6 @@ fun PageMenu(
         val drag = rememberCardDrag()
         val pillScale = remember { Animatable(1f) }
         val hasPage = !page.isBlank
-        val pullDown = Modifier.pullsCardDown(drag, enabled = !handingOver, onDismiss = onDismiss)
 
         // Pinning bounces the address pill (not the Pin button) with a tick (fix spec §5).
         // One spring given an outward push: it swells (~3.5%), dips a touch and settles, in a
@@ -151,6 +150,8 @@ fun PageMenu(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    // Pull anywhere on the card to close it (Arc's sheets).
+                    .cardSheet(drag, enabled = !handingOver, onDismiss = onDismiss)
                     .offset { IntOffset(0, drag.offset.value.roundToInt()) },
                 shape = BenShapes.sheetShape,
                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -182,7 +183,7 @@ fun PageMenu(
                                     },
                                     onCopyLink = actions.copyLink,
                                     onReload = actions.reload,
-                                    modifier = pullDown.graphicsLayer {
+                                    modifier = Modifier.graphicsLayer {
                                         scaleX = pillScale.value
                                         scaleY = pillScale.value
                                     },
@@ -221,7 +222,6 @@ fun PageMenu(
                                     settings = siteSettings,
                                     onSwitch = actions.setSiteSwitch,
                                     onGoToAppSettings = actions.goToAppSettings,
-                                    headerModifier = pullDown,
                                     modifier = Modifier
                                         .verticalScroll(rememberScrollState(), overscrollEffect = null)
                                         .navigationBarsPadding()
