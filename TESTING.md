@@ -263,3 +263,6 @@ Not tried on the phone yet: everything below needs your eyes.
 - [ ] The card it lands on is the next one in the direction you flicked (it never slides back the other way).
 - [ ] A gentle flick still moves one card; dragging slowly and letting go settles on whichever card is nearest the centre.
 - [ ] Swiping fast through many cards doesn't hang (tell me if it still stutters).
+
+## Floating card lets touches through (v1.45)
+- [ ] Drag a card up, hold, let go, and tap it at once (while it's still settling): it opens. Same for catching it and flicking it away, or swiping sideways right away.

@@ -45,6 +45,7 @@ import com.example.ben.ui.search.SiteIcon
  *
  * @param cardLayer extra transform for the snapshot (the zoom to/from full screen).
  * @param chromeAlpha opacity of the title row (fades in with the switcher).
+ * @param interactive false = the card ignores touches entirely (they reach what's beneath).
  * @param cardGestures touch handling for the snapshot (swipe up to close), from the switcher.
  * @param swipeOffset the card's vertical offset while it's swiped away (px).
  * @param topBandFraction how much of the card's height is the top strip (where the hidden
@@ -107,7 +108,9 @@ fun TabCard(
                 .size(width, height)
                 .graphicsLayer(cardLayer)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .clickable(enabled = interactive, onClick = onTap)
+                // Not just disabled: a disabled clickable still swallows touches, which would
+                // stop the switcher's floating copy of a card letting taps through to the card.
+                .then(if (interactive) Modifier.clickable(onClick = onTap) else Modifier)
                 .then(cardGestures),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {

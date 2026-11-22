@@ -57,7 +57,7 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 
 ## Current status
 - **Phase 9 built** (settings, archive, languages, search engines, clear data, default browser, downloads).
-- **Chapter 2 fixes built** (`fix_spec.md`, feedback after Phases 0-9), then the owner's follow-up tweaks to the search card, micro tab and macro tab (see the 2026-11-22 decisions). Version **1.43**. Phase 10 (SPEC_PART2 §10) comes after and waits for the owner's go.
+- **Chapter 2 fixes built** (`fix_spec.md`, feedback after Phases 0-9), then the owner's follow-up tweaks to the search card, micro tab and macro tab (see the 2026-11-22 decisions). Version **1.45**. Phase 10 (SPEC_PART2 §10) comes after and waits for the owner's go.
 - **Macro tab (tab switcher) work in progress.** The owner's status of its activities: entering and opening a tab work well now (zoom shows the whole page, top strip is part of the card); browsing hangs occasionally when swiping fast (needs optimisation; not investigated yet); **closing and clearing tabs were rebuilt and approved by the owner (v1.43)**; Clear All / New tab / Settings are fine. Also open: restored tabs titled "New tab" (Known issues).
 - **Change App Icon is implemented but hidden.** To enable, add a row in App Settings → Defaults that opens an icon picker (`settings/AppIconManager`, aliases in AndroidManifest.xml).
 - GeckoView feasibility findings (what's native vs. workaround vs. not possible): `docs/geckoview-feasibility.md`. Read it before building Phases 5–9.
@@ -91,6 +91,9 @@ Ben is a personal Android browser that copies Arc Search's mobile UX, built on G
 - Downloads show toasts ("Downloading…", "Saved … to Downloads"), not a notification (that would need the notification permission).
 - Auto-archive when Ben returns from the background uses the same code as at start-up but wasn't tested on the phone.
 - Step 10 moved the launcher entry to an activity-alias (`.IconDefault`): the home-screen shortcut may have disappeared once; re-add it from the app drawer.
+
+- Switcher: after a close, a new swipe is ignored for ~0.5s (the card flying off + the neighbour sliding in). Two flicks 0.3s apart close only one tab; 0.6s apart closes both. Found in testing 2026-11-22; owner to decide.
+- A tab put to sleep (only 4 stay awake) before its first page arrives is saved as about:blank with no title, so it comes back as an empty "New tab" and its address is lost. Reproduced 2026-11-22 (slow page + 4 quick links). Fix idea: remember the requested address and reload it on wake if nothing committed.
 
 ## Decisions log
 - 2026-11-21: Packaged only `arm64-v8a` to keep the APK size down.
