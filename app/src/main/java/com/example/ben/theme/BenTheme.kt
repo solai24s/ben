@@ -35,7 +35,7 @@ val LocalBenDark = staticCompositionLocalOf { true }
 
 /**
  * Ben's theme, at the root of the activity (spec_custom §7): resolves the mode, picks the family
- * (null id or a missing one = Dynamic) and provides Material's colours and [LocalBenExtras].
+ * (Dynamic, or Classic for an id that no longer exists) and provides Material's colours and [LocalBenExtras].
  * Theme changes crossfade the colour values only; nothing is recreated (the GeckoView keeps its
  * page).
  */
@@ -48,7 +48,7 @@ fun BenTheme(
 ) {
     val dark = mode.isDark(isSystemInDarkTheme())
     val context = LocalContext.current
-    val family = remember(familyId, customJson) { ThemeRepository.find(familyId, customJson) }
+    val family = remember(familyId, customJson) { ThemeRepository.resolve(familyId, customJson) }
     val scheme: ColorScheme
     val extras: BenExtras
     if (family == null) {
@@ -79,18 +79,6 @@ fun BenTheme(
             content = content,
         )
     }
-}
-
-/**
- * Ben's mark's own colours (spec_custom §13): the wallpaper's primary → tertiary, as before
- * themes and like the launcher icon, whatever theme is picked.
- */
-@Composable
-fun brandMarkColors(): Pair<Color, Color> {
-    val dark = LocalBenDark.current
-    val context = LocalContext.current
-    val scheme = remember(dark) { dynamicScheme(context, dark) }
-    return scheme.primary to scheme.tertiary
 }
 
 /** The phone's Material You scheme. The only place outside BenTheme that asks for it. */

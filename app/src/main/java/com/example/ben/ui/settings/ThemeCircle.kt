@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +29,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,7 +52,7 @@ private val CellSize = CircleSize + (RingGap + RingWidth) * 2
 
 /**
  * One theme in the grid (spec_custom §10.2): the 3-part disc, its name underneath, a ring in
- * the theme's highlight when selected, and a little press squeeze.
+ * the theme's highlight when selected, and a little press squeeze. Long-press opens its menu.
  */
 @Composable
 fun ThemeCircleCell(
@@ -57,7 +61,70 @@ fun ThemeCircleCell(
     selected: Boolean,
     contentDescription: String,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onLongClickLabel: String,
     modifier: Modifier = Modifier,
+) {
+    CircleCell(
+        label = name,
+        selected = selected,
+        modifier = modifier
+            .semantics {
+                this.contentDescription = contentDescription
+                this.selected = selected
+            },
+        role = Role.RadioButton,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        onLongClickLabel = onLongClickLabel,
+    ) {
+        SelectedRing(selected)
+        ThemeCircle(colors = colors, outline = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+/**
+ * The "+" circle (spec_custom §10.3): a dashed outline with a +, labelled "New". Greyed out at
+ * the theme limit (it still takes the tap, to explain why).
+ */
+@Composable
+fun NewThemeCell(enabled: Boolean, contentDescription: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.38f)
+    CircleCell(
+        label = label,
+        selected = false,
+        labelColor = color,
+        modifier = modifier.semantics { this.contentDescription = contentDescription },
+        role = Role.Button,
+        onClick = onClick,
+    ) {
+        Canvas(Modifier.size(CircleSize)) {
+            val w = 1.5.dp.toPx()
+            drawCircle(
+                color,
+                radius = size.minDimension / 2f - w / 2f,
+                style = Stroke(width = w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))),
+            )
+            val arm = 10.dp.toPx()
+            val c = center
+            drawLine(color, Offset(c.x - arm, c.y), Offset(c.x + arm, c.y), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+            drawLine(color, Offset(c.x, c.y - arm), Offset(c.x, c.y + arm), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+        }
+    }
+}
+
+/** A grid cell: a 68dp disc area that squeezes while pressed, with a 12sp label under it. */
+@Composable
+private fun CircleCell(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier,
+    role: Role,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
+    labelColor: Color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+    disc: @Composable () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -68,14 +135,14 @@ fun ThemeCircleCell(
     )
     Column(
         modifier = modifier
-            .selectable(
-                selected = selected,
+            .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
-                role = Role.RadioButton,
+                role = role,
+                onLongClickLabel = onLongClickLabel,
+                onLongClick = onLongClick,
                 onClick = onClick,
             )
-            .semantics { this.contentDescription = contentDescription }
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -87,16 +154,13 @@ fun ThemeCircleCell(
                     scaleY = pressScale
                 },
             contentAlignment = Alignment.Center,
-        ) {
-            SelectedRing(selected)
-            ThemeCircle(colors = colors, outline = MaterialTheme.colorScheme.outlineVariant)
-        }
+        ) { disc() }
         Spacer(Modifier.height(4.dp))
         Text(
-            text = name,
+            text = label,
             fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            color = labelColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,

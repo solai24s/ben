@@ -91,8 +91,8 @@ class AppPrefs private constructor(context: Context) {
             themeMode = ThemeMode.fromKey(p[THEME_MODE])
                 ?: p[OLD_DARK_MODE]?.let { if (it) ThemeMode.DARK else ThemeMode.LIGHT }
                 ?: defaults.themeMode,
-            // A missing family falls back to Dynamic when drawn (ThemeRepository.find), without
-            // overwriting the saved id.
+            // A missing family falls back to Classic when drawn (ThemeRepository.resolve),
+            // without overwriting the saved id.
             themeFamilyId = p[THEME_FAMILY] ?: defaults.themeFamilyId,
             customThemesJson = p[CUSTOM_THEMES] ?: defaults.customThemesJson,
             globalSwitches = SiteSwitch.entries.associateWith { p[globalKey(it)] ?: true },

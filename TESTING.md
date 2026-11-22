@@ -417,3 +417,15 @@ The Dark mode switch above is replaced by Mode (System / Light / Dark).
 - [ ] Open the tab switcher and the empty page (close all tabs) in a few families: the gradient is soft, not loud. The empty page's mark keeps its Material You colours in every theme.
 - [ ] Close Ben fully and reopen: same theme and mode, no flash of another theme.
 - [ ] Gesture bar / navigation icons are readable in Light themes.
+
+## Themes, Phase T2: your own themes (v1.69)
+No theme editor or colour picker (owner skipped spec_custom §11-12): copies keep their source's colours.
+- [ ] A fresh install starts on Classic (yours keeps its current choice).
+- [ ] The empty page's mark (close all tabs) uses the theme's accent colours; under Dynamic it looks as before. The launcher icon stays Material You.
+- [ ] The last circle is a dashed "+" labelled New. Tap it: a copy of the selected theme ("Forest copy") appears last and becomes selected.
+- [ ] Long-press a built-in circle (or Dynamic): a strong buzz and a menu with Duplicate. Duplicate adds a copy (not selected) and says "Theme duplicated".
+- [ ] Long-press one of your copies: Rename / Duplicate / Delete.
+- [ ] Rename: the field is pre-filled and selected, stops at 20 characters, and Confirm is greyed out while it's empty.
+- [ ] Delete: "Delete theme?" with Dismiss / Confirm, then "Theme deleted". Deleting the theme in use switches to Classic and keeps Light/Dark.
+- [ ] Copies, names and the selected copy survive closing and reopening Ben.
+- [ ] Make 20 copies: "+" greys out, and tapping it (or Duplicate) says "Theme limit reached".

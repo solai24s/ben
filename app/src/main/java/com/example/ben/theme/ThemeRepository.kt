@@ -31,9 +31,24 @@ object ThemeRepository {
     /** The built-ins, then the custom families (Dynamic is separate: it has no stored colours). */
     fun families(customJson: String): List<ThemeFamily> = BuiltInThemes + customFamilies(customJson)
 
-    /** The family for [id], or null for Dynamic (also when [id] no longer exists). */
-    fun find(id: String, customJson: String): ThemeFamily? =
-        if (id == DYNAMIC_ID) null else families(customJson).find { it.id == id }
+    /** The longest theme name (spec_custom §10.3). */
+    const val MAX_NAME = 20
+
+    /** The family to draw for [id]: null = Dynamic; an id that no longer exists = Classic. */
+    fun resolve(id: String, customJson: String): ThemeFamily? =
+        if (id == DYNAMIC_ID) null else families(customJson).find { it.id == id } ?: classic
+
+    /** The id shown as selected for a saved [id] (a missing one shows as Classic). */
+    fun shownId(id: String, customJson: String): String = resolve(id, customJson)?.id ?: DYNAMIC_ID
+
+    private val classic get() = BuiltInThemes.first { it.id == CLASSIC_ID }
+
+    /** A new custom family with [source]'s colours (both variants). */
+    fun copyOf(source: ThemeFamily, name: String): ThemeFamily = source.copy(
+        id = java.util.UUID.randomUUID().toString(),
+        name = name.trim().take(MAX_NAME),
+        builtIn = false,
+    )
 
     fun parseCustom(json: String): List<ThemeFamily> {
         if (json.isBlank()) return emptyList()
