@@ -221,7 +221,7 @@ fun TabSwitcher(
             scope.launch {
                 visible.map { (index, card) ->
                     launch {
-                        delay((abs(index - centre) * ClearStaggerMs * BenMotion.speed.duration).toLong())
+                        delay(BenMotion.delayMs(abs(index - centre) * ClearStaggerMs))
                         card.throwAway(screenHeight)
                     }
                 }.joinAll()

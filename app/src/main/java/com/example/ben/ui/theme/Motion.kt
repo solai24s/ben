@@ -9,6 +9,8 @@ import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+import android.animation.ValueAnimator
 import kotlin.math.sqrt
 
 /**
@@ -84,6 +86,12 @@ object BenMotion {
 
     fun <T> fadeIn(): FiniteAnimationSpec<T> = tween(durationMillis = 180)
     fun <T> fadeOut(): FiniteAnimationSpec<T> = tween(durationMillis = 120)
+
+    /**
+     * For plain timers that stand in for motion (e.g. Clear All's stagger), which Compose doesn't
+     * scale: [ms] at Ben's [speed] and the phone's animation scale (0 with "Remove animations").
+     */
+    fun delayMs(ms: Float): Long = (ms * speed.duration * ValueAnimator.getDurationScale()).roundToLong()
 
     /** What Compose uses when an enter/exit or animate*AsState is given no spec, at Ben's speed. */
     fun <T> default(visibilityThreshold: T? = null): SpringSpec<T> =

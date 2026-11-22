@@ -455,3 +455,15 @@ Claude checked over adb: unknown site, expired certificate (expired.badssl.com),
 - [ ] Pages that failed (and Try again on them) don't appear in History. Once the site loads, it does.
 - [ ] The tab switcher shows the error page's title ("Can't find this site") on the card.
 - [ ] Downloads from a site you're signed into (e.g. a file from your mail) still save.
+
+## Phase 10, steps 3-4: performance, haptics, Remove animations (v1.76)
+Claude measured over adb (debug build):
+- 21 tabs: only 3 page processes run (sleeping tabs are really asleep); Ben's main process 230 → 310 MB. Thumbnails ~40 KB each, deleted with their tab; leftovers are swept at start-up (checked: 20 removed).
+- Switcher with 21 cards, hard flings at 120 Hz: ~6% late frames (main-thread layout, not pictures). To re-measure on the release build (step 6).
+- Cold start after Android killed Ben: 0.84 s to the first frame, tabs restored.
+- Haptics fire exactly once for: +, zoom in/out, Desktop Site on/off, Find ⌄, pulling the page menu closed past its point, a card passing the centre in the switcher.
+- Remove animations (all three phone scales at 0): switcher, opening a tab and the page menu land in their final state at once; no crash.
+
+To check yourself:
+- [ ] Settings > Accessibility > Remove animations ON: everything in Ben is instant (switcher, search card, page menu, settings screens, theme change). Clear All empties at once. Then turn it back off.
+- [ ] Haptics you can feel: nothing buzzes twice for one action.
