@@ -1,5 +1,6 @@
 package com.example.ben.ui.settings
 
+import androidx.compose.ui.res.pluralStringResource
 import com.example.ben.ReturnTrip
 import android.app.DownloadManager
 import android.app.role.RoleManager
@@ -80,6 +81,17 @@ fun AppSettingsScreen(
                     icon = R.drawable.ic_tune,
                     subtitle = stringResource(R.string.customisation_subtitle),
                     onClick = { onOpen(SettingsScreen.Customisation) },
+                )
+                val passwordCount by viewModel.passwordCount.collectAsState()
+                SettingsRow(
+                    label = stringResource(R.string.autofill_and_passwords),
+                    icon = R.drawable.ic_key,
+                    subtitle = if (settings.savePasswords) {
+                        pluralStringResource(R.plurals.saved_password_count, passwordCount, passwordCount)
+                    } else {
+                        stringResource(R.string.off)
+                    },
+                    onClick = { onOpen(SettingsScreen.Passwords) },
                 )
             }
         }

@@ -580,3 +580,16 @@ Checked by Claude with a fake login page: the save card after signing in, autofi
 - [ ] Two accounts on one site: tapping the username field shows "Sign in to site as" with both; picking one fills it.
 - [ ] Never: that site doesn't ask again.
 - [ ] Nothing new shows in Gboard's strip from Google (that stays as before).
+
+### Passwords 2-3: Autofill and passwords screen, import (v1.87-1.88)
+Claude checked the settings screen's look on the phone (v1.87) and ran unit tests for the import reader (Google/Chrome, Firefox, Safari, Bitwarden files; quotes, commas and line breaks inside values; Android-app rows skipped). Not yet tried on the phone: the unlock prompt, the list and import (they need your fingerprint and a real exported file).
+- [ ] App Settings > Autofill and passwords shows "N saved passwords".
+- [ ] Saved passwords asks for your fingerprint or screen lock straight away; Cancel leaves it locked with an Unlock button.
+- [ ] Unlocked: the list (search works), tap one: username + copy, password hidden; the eye shows it, copy copies it (Gboard's clipboard preview hides it).
+- [ ] Screenshot while the list is open: blocked. The recent-apps picture of Ben is blank while it's open.
+- [ ] Delete one password (confirm); Delete all passwords asks to confirm and for the screen lock.
+- [ ] Never-saved sites appear in their own list; ✕ removes one.
+- [ ] Save and fill passwords off: no save card, no filling.
+- [ ] Import: Google Password Manager (passwords.google.com > Settings > Export) or Chrome/Firefox export → pick the CSV → "N passwords added", then Delete file removes the CSV from Downloads.
+- [ ] Importing the same file twice: "N were already saved".
+- [ ] Some other CSV (not passwords): "That file doesn't look like exported passwords".

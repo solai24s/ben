@@ -149,4 +149,63 @@
     <string name="login_not_now">Not now</string>
     <string name="login_never">Never</string>
     <string name="login_select_title">Sign in to %1$s as</string>
+    <string name="autofill_and_passwords">Autofill and passwords</string>
+    <string name="save_and_fill_passwords">Save and fill passwords</string>
+    <string name="passwords_description">Ben offers to save your logins and fills them in next time. They\'re encrypted and stay on this phone only: never synced, never in backups.</string>
+    <string name="section_passwords">Passwords</string>
+    <string name="saved_passwords">Saved passwords</string>
+    <plurals name="saved_password_count">
+        <item quantity="one">%1$d saved password</item>
+        <item quantity="other">%1$d saved passwords</item>
+    </plurals>
+    <string name="off">Off</string>
+    <string name="delete_all_passwords">Delete all passwords</string>
+    <plurals name="delete_all_passwords_body">
+        <item quantity="one">Delete %1$d saved password from Ben? This can\'t be undone.</item>
+        <item quantity="other">Delete all %1$d saved passwords from Ben? This can\'t be undone.</item>
+    </plurals>
+    <string name="passwords_deleted">Passwords deleted</string>
+    <string name="passwords_unlock_delete">Unlock to delete passwords</string>
+    <string name="section_never_save">Never saved</string>
+    <string name="never_save_description">Ben won\'t offer to save passwords on these sites.</string>
+    <string name="remove">Remove</string>
+    <string name="passwords_unlock_title">Unlock to see passwords</string>
+    <string name="passwords_locked">Your saved passwords are locked. Use your fingerprint or screen lock to see them.</string>
+    <string name="passwords_need_screen_lock">To see saved passwords, first set a screen lock (PIN, pattern or password) on this phone.</string>
+    <string name="open_security_settings">Open security settings</string>
+    <string name="unlock">Unlock</string>
+    <string name="search_passwords">Search passwords</string>
+    <string name="no_saved_passwords">No saved passwords yet.</string>
+    <string name="login_site">Site</string>
+    <string name="login_username">Username</string>
+    <string name="login_password">Password</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="copy">Copy</string>
+    <string name="username_copied">Username copied</string>
+    <string name="password_copied">Password copied</string>
+    <string name="delete_password">Delete password</string>
+    <string name="delete_password_body">Delete the saved password for %1$s?</string>
+    <string name="password_deleted">Password deleted</string>
+    <string name="import_passwords">Import passwords</string>
+    <string name="import_passwords_subtitle">From a CSV file exported from Google Password Manager, Chrome, Firefox, Safari, Edge, Bitwarden…</string>
+    <string name="import_not_a_password_file">That file doesn\'t look like exported passwords (a CSV file with web address and password columns).</string>
+    <string name="import_done_title">Passwords imported</string>
+    <plurals name="import_done_count">
+        <item quantity="one">%1$d password added or updated.</item>
+        <item quantity="other">%1$d passwords added or updated.</item>
+    </plurals>
+    <plurals name="import_already_saved">
+        <item quantity="one">%1$d was already saved.</item>
+        <item quantity="other">%1$d were already saved.</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="one">%1$d row skipped (not a website, or no password).</item>
+        <item quantity="other">%1$d rows skipped (not a website, or no password).</item>
+    </plurals>
+    <string name="import_delete_file_advice">The exported file holds all these passwords as plain text, readable by any app that can open your files. Delete it now?</string>
+    <string name="import_delete_file">Delete file</string>
+    <string name="import_keep_file">Keep it</string>
+    <string name="import_file_deleted">Exported file deleted</string>
+    <string name="import_file_not_deleted">Couldn\'t delete the file. Delete it yourself in the Files app.</string>
 </resources>

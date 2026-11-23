@@ -6,6 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.example.ben.data.BenDatabase
 import com.example.ben.data.archive.ArchiveEntry
 import com.example.ben.data.SiteSwitch
+import com.example.ben.data.passwords.PasswordImport
+import com.example.ben.data.passwords.PasswordStore
+import android.net.Uri
+import android.provider.DocumentsContract
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.example.ben.data.settings.AppPrefs
 import com.example.ben.data.settings.AppSettings
 import com.example.ben.data.settings.ArchiveAfter
@@ -40,6 +46,53 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun clearArchive() {
         viewModelScope.launch { archiveDao.deleteAll() }
+    }
+
+    /** Autofill and passwords (owner, v1.87). Decrypted logins are only read by the unlocked screen. */
+    val passwords: PasswordStore = PasswordStore.get(application)
+    val passwordCount: StateFlow<Int> = passwords.count
+    val neverSave: StateFlow<Set<String>> = passwords.neverSave
+
+    fun setSavePasswords(on: Boolean) = prefs.setSavePasswords(on)
+    fun removeNeverSave(host: String) = passwords.removeNeverSave(host)
+
+    fun deletePassword(guid: String) {
+        viewModelScope.launch { passwords.io { delete(guid) } }
+    }
+
+    /** What an import did: added/updated, already saved, unusable rows; null = not a password file. */
+    data class ImportResult(val imported: Int, val alreadySaved: Int, val skipped: Int)
+
+    /** Reads a CSV of passwords exported from another browser and saves them (owner, v1.88). */
+    fun importPasswords(uri: Uri, onDone: (ImportResult?) -> Unit) {
+        val resolver = getApplication<Application>().contentResolver
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val text = resolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                        ?: return@runCatching null
+                    val parsed = PasswordImport.parse(text)
+                    val imported = passwords.import(parsed.logins)
+                    ImportResult(imported, parsed.logins.size - imported, parsed.skipped)
+                }.getOrNull()
+            }
+            onDone(result)
+        }
+    }
+
+    /** Deletes the exported file after an import (it holds every password in plain text). */
+    fun deleteImportedFile(uri: Uri, onDone: (Boolean) -> Unit) {
+        val resolver = getApplication<Application>().contentResolver
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
+            }
+            onDone(ok)
+        }
+    }
+
+    fun deleteAllPasswords() {
+        viewModelScope.launch { passwords.io { deleteAll() } }
     }
 
     fun setSearchEngine(engine: SearchEngine) = prefs.setSearchEngine(engine)

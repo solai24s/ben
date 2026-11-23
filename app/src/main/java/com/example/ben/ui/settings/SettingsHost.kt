@@ -1,5 +1,7 @@
 package com.example.ben.ui.settings
 
+import com.example.ben.ui.settings.passwords.PasswordsScreen
+import com.example.ben.ui.settings.passwords.SavedPasswordsScreen
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -130,5 +132,7 @@ private fun SettingsScreenContent(
         SettingsScreen.Languages -> LanguagesScreen(viewModel, onOpen, onBack)
         SettingsScreen.AddLanguage -> AddLanguageScreen(viewModel, onBack)
         SettingsScreen.ClearBrowsingData -> ClearBrowsingDataScreen(viewModel, onBack)
+        SettingsScreen.Passwords -> PasswordsScreen(viewModel, onOpen, onBack)
+        SettingsScreen.SavedPasswords -> SavedPasswordsScreen(viewModel, onBack)
     }
 }

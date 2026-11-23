@@ -14,4 +14,6 @@ enum class SettingsScreen(@StringRes val title: Int) {
     Archive(R.string.archive),
     ArchiveInactiveTabs(R.string.archive_inactive_tabs),
     ClearBrowsingData(R.string.clear_browsing_data),
+    Passwords(R.string.autofill_and_passwords),
+    SavedPasswords(R.string.saved_passwords),
 }
