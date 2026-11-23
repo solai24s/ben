@@ -35,12 +35,18 @@ val LoadingBarHeight = 3.dp
  * It sits on the top edge of whatever bottom UI is showing.
  */
 @Composable
-fun LoadingBar(progress: Int, isLoading: Boolean, modifier: Modifier = Modifier) {
+fun LoadingBar(
+    progress: Int,
+    isLoading: Boolean,
+    modifier: Modifier = Modifier,
+    /** Jump straight to [progress] (it follows a finger: pull to reload) instead of easing to it. */
+    followDirectly: Boolean = false,
+) {
     val animated = remember { Animatable(0f) }
-    LaunchedEffect(progress) {
+    LaunchedEffect(progress, followDirectly) {
         val target = progress / 100f
         // A new page starts at 0: jump back instead of animating backwards.
-        if (target < animated.value) {
+        if (followDirectly || target < animated.value) {
             animated.snapTo(target)
         } else {
             animated.animateTo(target, BenMotion.spring(stiffness = Spring.StiffnessMediumLow))

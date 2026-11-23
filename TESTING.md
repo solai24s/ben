@@ -566,8 +566,8 @@ Checked by Claude with a deliberately slow test server: a 25s page shows the not
 
 ### Pull down at the top to reload (v1.84)
 Checked by Claude on Wikipedia: pulling at the top moves the page down with the arrow chip, letting go past the point reloads; pulling when scrolled down does nothing.
-- [ ] At the very top of a page, pull down: the page follows your finger (slower than the finger), the gap above takes the page's top colour, and a round reload arrow turns in it.
-- [ ] Past the point the arrow turns your theme colour with a small buzz; letting go reloads and the page springs back. Going back above the point before letting go: no reload.
+- [ ] At the very top of a page, pull down: the page follows your finger (slower than the finger), the gap above takes the page's top colour, and the gradient loading bar above the bottom bar fills with the pull (v1.85: no arrow).
+- [ ] The bar is full exactly at the reload point, with a small buzz; letting go reloads and the page springs back. Going back above the point before letting go: no reload.
 - [ ] Scrolled down a page: pulling down just scrolls up, as before.
 - [ ] Google Maps / a carousel / a page with its own scrolling box: dragging there does what the page wants (no reload).
 - [ ] Pinch-zoom at the top of a page still works.

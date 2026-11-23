@@ -366,7 +366,6 @@ fun BrowserScreen(
                     modifier = Modifier.fillMaxSize().pulledBy(pull),
                 )
             }
-            PullToReloadIndicator(pull, Modifier.align(Alignment.TopCenter))
             // A page that showed nothing for 45s and was stopped (owner, v1.83).
             if (activeTab != null && page.slowLoad == SlowLoad.TimedOut) {
                 TimedOutPage(url = page.loadingUrl, onRetry = viewModel::retrySlowLoad)
@@ -417,7 +416,14 @@ fun BrowserScreen(
                 )
                 // When the bar is hidden the loading bar stays visible at the bottom edge.
                 // (With the page menu open, the loading bar moves to the menu's top edge.)
-                LoadingBar(progress = page.progress, isLoading = page.isLoading && !homeLike && !menuOpen)
+                // While pulling to reload, the bar fills with the pull (full = let go to reload).
+                // (One bar for both, so letting go hands over to the reload smoothly.)
+                val pullProgress = pull.pullProgress
+                LoadingBar(
+                    progress = pullProgress?.let { (it * 100).roundToInt() } ?: page.progress,
+                    isLoading = pullProgress != null || (page.isLoading && !homeLike && !menuOpen),
+                    followDirectly = pullProgress != null,
+                )
                 val backgroundTabIds = tabs
                     .filter { it.id != activeTab?.id }
                     .sortedByDescending { it.lastUsed.value }

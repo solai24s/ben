@@ -5,26 +5,17 @@ import android.view.MotionEvent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.example.ben.R
 import com.example.ben.ui.common.Haptics
 import com.example.ben.ui.theme.BenMotion
 import kotlinx.coroutines.CoroutineScope
@@ -37,8 +28,8 @@ import kotlin.math.tanh
 
 /**
  * Pull down at the top of a page to reload (owner, v1.84): the page slides down after the finger
- * (with resistance) and a reload arrow turns in the gap above it; let go past [THRESHOLD] to
- * reload, and the page springs back.
+ * (with resistance) and the loading bar fills with the pull ([pullProgress], full at [THRESHOLD],
+ * v1.85); let go past it to reload (the bar carries on as the reload's), and the page springs back.
  *
  * Only when the engine says the page itself is at its top and allows pulling past it
  * ([PullAwareGeckoView.canPullDown]): pages that use the gesture themselves (maps, carousels,
@@ -47,6 +38,10 @@ import kotlin.math.tanh
 class PullToReloadState(private val scope: CoroutineScope) {
     /** How far the page is moved down (px). */
     val offset = Animatable(0f)
+
+    /** While a finger is pulling: how close to reloading (0 to 1, 1 = let go to reload). Else null. */
+    var pullProgress by mutableStateOf<Float?>(null)
+        internal set
 
     internal fun snapTo(px: Float) {
         scope.launch { offset.snapTo(px) }
@@ -88,6 +83,7 @@ fun Modifier.pullToReload(
             // A second finger (pinch) or the finger lifted: the gesture is over.
             if (change == null || !change.pressed || event.changes.count { it.pressed } > 1) {
                 if (pulling) {
+                    state.pullProgress = null
                     if (armed && change != null && !change.pressed) onReload()
                     state.springBack()
                 }
@@ -110,6 +106,7 @@ fun Modifier.pullToReload(
             // Soft limit: follows the finger at half speed, easing out towards MAX_PULL.
             val visual = max * tanh(finger * RESISTANCE / max)
             state.snapTo(visual)
+            state.pullProgress = (visual / threshold).coerceIn(0f, 1f)
             if (!armed && visual >= threshold) {
                 armed = true
                 haptics.thresholdReached()
@@ -124,47 +121,6 @@ fun Modifier.pullToReload(
 /** Moves the page down by the pull. */
 fun Modifier.pulledBy(state: PullToReloadState): Modifier =
     graphicsLayer { translationY = state.offset.value }
-
-/** The reload arrow, centred in the gap above the pulled page; turns and darkens as it nears the threshold. */
-@Composable
-fun PullToReloadIndicator(state: PullToReloadState, modifier: Modifier = Modifier) {
-    val threshold = with(LocalDensity.current) { THRESHOLD.toPx() }
-    val idle = MaterialTheme.colorScheme.onSurfaceVariant
-    val ready = MaterialTheme.colorScheme.primary
-    val px = state.offset.value
-    if (px <= 0f) return
-    val progress = (px / threshold).coerceIn(0f, 1f)
-    Box(
-        modifier = modifier
-            .layout { measurable, constraints ->
-                val p = measurable.measure(constraints)
-                layout(p.width, p.height) { p.place(0, ((px - p.height) / 2).toInt()) }
-            }
-            .graphicsLayer {
-                alpha = progress
-                rotationZ = progress * 270f
-                val s = 0.6f + 0.4f * progress
-                scaleX = s
-                scaleY = s
-            },
-    ) {
-        // A small round chip, so the arrow shows on any page colour.
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_refresh),
-                contentDescription = null,
-                tint = if (progress >= 1f) ready else idle,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-    }
-}
 
 /** Visual pull needed to reload. */
 private val THRESHOLD = 72.dp
