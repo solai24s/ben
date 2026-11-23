@@ -47,8 +47,11 @@ function applyZoom(value) {
 /* ---------------- Force dark ---------------- */
 
 const DARK_STYLE_ID = "ben-force-dark";
+// contrast(FORCE_DARK_CONTRAST) after the invert lifts black to dark grey and softens white text
+// (owner, v1.89: pure black looked harsh). Images inherit it too: slightly softer, not inverted.
+const FORCE_DARK_CONTRAST = 0.8;
 const DARK_CSS = `
-  html { filter: invert(1) hue-rotate(180deg) !important; }
+  html { filter: invert(1) hue-rotate(180deg) contrast(${FORCE_DARK_CONTRAST}) !important; }
   img, video, picture, canvas, iframe, embed, object, svg image,
   [style*="background-image"] { filter: invert(1) hue-rotate(180deg) !important; }
 `;
@@ -158,14 +161,16 @@ function topColor() {
   return null;
 }
 
-// What Force Dark's invert(1) hue-rotate(180deg) turns a colour into.
+// What Force Dark's invert(1) hue-rotate(180deg) contrast(…) turns a colour into.
 function forceDarkened(r, g, b) {
   [r, g, b] = [255 - r, 255 - g, 255 - b];
   return [
     -0.574 * r + 1.43 * g + 0.144 * b,
     0.426 * r + 0.43 * g + 0.144 * b,
     0.426 * r + 1.43 * g - 0.856 * b,
-  ].map((v) => Math.max(0, Math.min(255, Math.round(v))));
+  ]
+    .map((v) => Math.max(0, Math.min(255, v)))
+    .map((v) => Math.round((v - 127.5) * FORCE_DARK_CONTRAST + 127.5));
 }
 
 function reportTopColor() {

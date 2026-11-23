@@ -4,7 +4,12 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * The built-in families, in circle order after Dynamic (spec_custom §5). Kept in code, never
- * saved, so an app update can tweak them. Contrast is checked by BuiltInThemesTest.
+ * saved, so an app update can tweak them.
+ *
+ * v1.89 (owner: the coloured themes looked "too colourful, like a funky app"): Sunset, Blush,
+ * Midnight, Forest and Lavender now have near-neutral, darker backgrounds and cards with only a
+ * hint of their hue, and softer accents. Contrast (WCAG): text ≥ 14:1, subtext ≥ 4.8:1, accent
+ * ≥ 4.3:1 on background and cards, text on the accent ≥ 4.6:1.
  */
 val BuiltInThemes: List<ThemeFamily> = listOf(
     family(
@@ -14,28 +19,28 @@ val BuiltInThemes: List<ThemeFamily> = listOf(
     ),
     family(
         "sunset", "Sunset",
-        light = variant(0xFFF4EA, 0xFFFFFF, 0x3A2414, 0x8C6A52, 0xF3DCC8, 0xE0620F, dark = false),
-        dark = variant(0x1F1510, 0x2E2019, 0xFBEFE6, 0xB89A88, 0x43302A, 0xFF9A4D, dark = true),
+        light = variant(0xF7F5F3, 0xFFFFFF, 0x2A211B, 0x776A60, 0xE6E0DB, 0xB85A26, dark = false),
+        dark = variant(0x161311, 0x221E1B, 0xF3EEEA, 0xA59C95, 0x35302C, 0xEDA06E, dark = true),
     ),
     family(
         "blush", "Blush",
-        light = variant(0xFFF0F5, 0xFFFFFF, 0x3A1F28, 0x8A6571, 0xF0D3DB, 0xE8467C, dark = false),
-        dark = variant(0x21121A, 0x331C28, 0xFCEAF1, 0xBE93A5, 0x4A2B3B, 0xFF7AA8, dark = true),
+        light = variant(0xF8F5F6, 0xFFFFFF, 0x2B2226, 0x79696F, 0xE8E0E3, 0xB8466B, dark = false),
+        dark = variant(0x171214, 0x231D20, 0xF5EEF1, 0xA8999F, 0x382F33, 0xE896B2, dark = true),
     ),
     family(
         "midnight", "Midnight",
-        light = variant(0xF0F5FF, 0xFFFFFF, 0x12203D, 0x5B6B8C, 0xD6E0F5, 0x2F61E8, dark = false),
-        dark = variant(0x0F1626, 0x1A2338, 0xE8EDF8, 0x8A97B5, 0x2A3550, 0x5B8CFF, dark = true),
+        light = variant(0xF4F6F9, 0xFFFFFF, 0x1A2232, 0x616B7E, 0xDFE3EA, 0x2F5BD3, dark = false),
+        dark = variant(0x11141A, 0x1B1F27, 0xE9EDF5, 0x959CAB, 0x2C323D, 0x86A6F0, dark = true),
     ),
     family(
         "forest", "Forest",
-        light = variant(0xF0F8F3, 0xFFFFFF, 0x14261C, 0x5A7566, 0xD3E8DB, 0x2E9E5B, dark = false),
-        dark = variant(0x14201A, 0x1F2F26, 0xE6F2EA, 0x8FA89A, 0x2C4034, 0x5FD69A, dark = true),
+        light = variant(0xF4F7F5, 0xFFFFFF, 0x1C2620, 0x617068, 0xDEE5E0, 0x2C7D52, dark = false),
+        dark = variant(0x121614, 0x1C211E, 0xE8F0EB, 0x96A49B, 0x2D3530, 0x7CC89F, dark = true),
     ),
     family(
         "lavender", "Lavender",
-        light = variant(0xF6F2FF, 0xFFFFFF, 0x241B3A, 0x6E6490, 0xE2D9F5, 0x7C4DFF, dark = false),
-        dark = variant(0x1B1726, 0x2A2340, 0xEEE9FA, 0xA298C0, 0x3B3258, 0xB39DFF, dark = true),
+        light = variant(0xF6F5F9, 0xFFFFFF, 0x221F2E, 0x6B667E, 0xE3E0EA, 0x6650C8, dark = false),
+        dark = variant(0x141319, 0x1F1D26, 0xEFEDF7, 0x9F9BAE, 0x312E3C, 0xADA3EE, dark = true),
     ),
     // Owner (2026-11-22): all neutral (blacks, greys, white), even the accent. Only danger
     // stays red, so delete/clear warnings still read as warnings.

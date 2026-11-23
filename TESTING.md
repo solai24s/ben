@@ -593,3 +593,9 @@ Claude checked the settings screen's look on the phone (v1.87) and ran unit test
 - [ ] Import: Google Password Manager (passwords.google.com > Settings > Export) or Chrome/Firefox export → pick the CSV → "N passwords added", then Delete file removes the CSV from Downloads.
 - [ ] Importing the same file twice: "N were already saved".
 - [ ] Some other CSV (not passwords): "That file doesn't look like exported passwords".
+
+### Softer Force Dark, calmer coloured themes (v1.89)
+- [ ] Force Dark on a white site (info.cern.ch) in dark mode: the page is dark grey (not pure black), text is soft light grey, images look normal (slightly softer).
+- [ ] The top strip above a force-darkened page matches its grey.
+- [ ] Customisation: Sunset, Blush, Midnight, Forest, Lavender in dark mode: backgrounds and cards are near-black greys with only a hint of colour; accents are softer. Light mode: off-white backgrounds, not peach/pink/lilac.
+- [ ] Classic, Mono and Dynamic look exactly as before.
