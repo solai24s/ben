@@ -2,7 +2,9 @@ package com.example.ben.ui.settings
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +59,8 @@ fun LanguagesScreen(
                                 if (languages.size > 1) removing = tag else showMessage(keepOne)
                             },
                         ),
+                        // An empty icon slot, so the names line up with "Add Language" (owner).
+                        leading = { Spacer(Modifier.size(24.dp)) },
                         trailing = { CheckMark(visible = tag == primary) },
                     )
                 }

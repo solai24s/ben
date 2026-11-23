@@ -52,7 +52,8 @@ fun SettingsGroup(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                // Without a header the description is the first thing: give it the header's gap.
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = if (header == null) 12.dp else 0.dp, bottom = 8.dp),
             )
         }
         Column(

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -49,7 +50,11 @@ fun SettingsScaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             LargeTopAppBar(
-                title = { Text(title) },
+                // The big title sits TITLE_DROP lower inside a bar that is TITLE_DROP shorter: it
+                // stays where Material puts it, and the content starts closer below it (owner:
+                // the first section felt disconnected from the title).
+                title = { Text(title, modifier = Modifier.offset(y = TITLE_DROP)) },
+                expandedHeight = TopAppBarDefaults.LargeAppBarExpandedHeight - TITLE_DROP,
                 navigationIcon = { BackButton(onBack) },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -79,6 +84,9 @@ fun SettingsScaffold(
         }
     }
 }
+
+/** How much closer the content starts below the big title (see SettingsScaffold). */
+private val TITLE_DROP = 24.dp
 
 @Composable
 fun BackButton(onBack: () -> Unit) {

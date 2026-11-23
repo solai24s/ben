@@ -550,3 +550,8 @@ Ben was reinstalled as a debug build (the phone had the release build, which can
 - [ ] Dark mode: sites with their own dark theme (github.com, google.com, YouTube) show it; plain white sites (info.cern.ch) stay white.
 - [ ] Mode set to Light: those same sites show their light theme.
 - [ ] Switch Force Dark on for one site in Site Settings: that site goes dark; other sites don't.
+
+### Settings: content closer to the big title (v1.81-1.82)
+- [ ] Every settings screen (App Settings, Global Site Settings, Customisation, Search Engines, Languages, Add Language, Archive Inactive Tabs, Clear Browsing Data): the first section sits close under the big title, not floating far below it.
+- [ ] Scroll a long screen: the title still shrinks into the top bar smoothly, and nothing is cut off (letters like g/y in the title aren't clipped).
+- [ ] Languages: "English / India" lines up with the "Add Language" text, not against the card's corner.
