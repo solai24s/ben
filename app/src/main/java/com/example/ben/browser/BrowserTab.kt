@@ -8,12 +8,21 @@ import com.example.ben.data.SiteSwitch
 import com.example.ben.data.settings.Languages
 import com.example.ben.engine.BenHelper
 import com.example.ben.engine.await
+import com.example.ben.data.passwords.PasswordStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.Autocomplete
+import org.mozilla.geckoview.GeckoSession.PromptDelegate
+import org.mozilla.geckoview.GeckoSession.PromptDelegate.AutocompleteRequest
+import org.mozilla.geckoview.GeckoSession.PromptDelegate.PromptResponse
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
@@ -55,6 +64,9 @@ class BrowserTab(
     private val onDownload: (WebResponse) -> Unit,
     /** The address of Ben's error page for a load that failed (engine/ErrorPages). */
     private val errorPage: (WebRequestError, failedUri: String?) -> String,
+    /** Ben's password manager, and whether "Save and fill passwords" is on. */
+    private val passwords: PasswordStore,
+    private val savePasswords: () -> Boolean,
 ) {
     private val _state = MutableStateFlow(initialPage)
     val state: StateFlow<PageState> = _state.asStateFlow()
@@ -66,6 +78,87 @@ class BrowserTab(
 
     fun dismissLinkMenu() {
         _linkMenu.value = null
+    }
+
+    private val _loginPrompt = MutableStateFlow<LoginPrompt?>(null)
+
+    /** A "save password?" or "which account?" question waiting for the user; null when none. */
+    val loginPrompt: StateFlow<LoginPrompt?> = _loginPrompt.asStateFlow()
+
+    // The engine's request behind the prompt, and the result it's waiting on.
+    private class PendingLogin(val request: AutocompleteRequest<*>, val result: GeckoResult<PromptResponse>)
+    private var pendingLogin: PendingLogin? = null
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** The user answered the login prompt (or it went away: [LoginAnswer.NotNow]). */
+    fun answerLoginPrompt(answer: LoginAnswer) {
+        val pending = pendingLogin ?: return
+        val prompt = _loginPrompt.value
+        pendingLogin = null
+        _loginPrompt.value = null
+        if (pending.request.isComplete) return
+        val request = pending.request
+        val response = when (answer) {
+            LoginAnswer.Save -> request.options.firstOrNull()?.let { request.confirm(it) } ?: request.dismiss()
+            is LoginAnswer.Pick -> request.options.getOrNull(answer.index)?.let { request.confirm(it) } ?: request.dismiss()
+            LoginAnswer.Never -> {
+                prompt?.host?.let(passwords::addNeverSave)
+                request.dismiss()
+            }
+            LoginAnswer.NotNow -> request.dismiss()
+        }
+        pending.result.complete(response)
+    }
+
+    /** Waits for the user's answer to [request], shown as [prompt] (replacing any earlier one). */
+    private fun ask(request: AutocompleteRequest<*>, prompt: LoginPrompt?): GeckoResult<PromptResponse> {
+        answerLoginPrompt(LoginAnswer.NotNow)
+        val result = GeckoResult<PromptResponse>()
+        pendingLogin = PendingLogin(request, result)
+        // The page went away or the engine withdrew the question: hide it.
+        request.setDelegate(object : PromptDelegate.PromptInstanceDelegate {
+            override fun onPromptDismiss(prompt: PromptDelegate.BasePrompt) {
+                if (pendingLogin?.request === prompt) {
+                    pendingLogin = null
+                    _loginPrompt.value = null
+                }
+            }
+        })
+        _loginPrompt.value = prompt
+        return result
+    }
+
+    private val loginPrompts = object : PromptDelegate {
+        // After a login form is sent: offer to save (or update) it.
+        override fun onLoginSave(
+            session: GeckoSession,
+            request: AutocompleteRequest<Autocomplete.LoginSaveOption>,
+        ): GeckoResult<PromptResponse>? {
+            val entry = request.options.firstOrNull()?.value ?: return null
+            val host = PasswordStore.hostOf(entry.origin.orEmpty())
+            if (host == null || !savePasswords() || passwords.isNeverSave(host)) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val result = ask(request, prompt = null)
+            // Show it once we know whether it replaces a saved password.
+            mainScope.launch {
+                val isUpdate = passwords.io { isUpdate(entry) }
+                if (pendingLogin?.request === request) {
+                    _loginPrompt.value = LoginPrompt.Save(host, entry.username.orEmpty(), isUpdate)
+                }
+            }
+            return result
+        }
+
+        // A login field with saved accounts was tapped: which one?
+        override fun onLoginSelect(
+            session: GeckoSession,
+            request: AutocompleteRequest<Autocomplete.LoginSelectOption>,
+        ): GeckoResult<PromptResponse>? {
+            if (request.options.isEmpty() || !savePasswords()) return null
+            val host = PasswordStore.hostOf(request.options[0].value.origin.orEmpty()).orEmpty()
+            return ask(request, LoginPrompt.Select(host, request.options.map { it.value.username.orEmpty() }))
+        }
     }
 
     private val _sessionState = MutableStateFlow(savedSessionState)
@@ -122,6 +215,7 @@ class BrowserTab(
         engineOpensSession = false
         session = newSession()
         stopSlowTimers()
+        answerLoginPrompt(LoginAnswer.NotNow)
         _state.update { it.copy(isLoading = false, progress = 0, scrolledDown = false, slowLoad = SlowLoad.None) }
     }
 
@@ -385,6 +479,8 @@ class BrowserTab(
                 _sessionState.value = sessionState.toString()
             }
         }
+
+        session.promptDelegate = loginPrompts
 
         session.contentDelegate = object : ContentDelegate {
             override fun onTitleChange(session: GeckoSession, title: String?) {

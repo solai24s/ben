@@ -5,6 +5,9 @@ import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowCompat
 import android.app.Activity
 import com.example.ben.browser.SlowLoad
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.union
 import androidx.compose.ui.geometry.Size
 import com.example.ben.ui.common.rememberHaptics
 import kotlinx.coroutines.flow.first
@@ -464,6 +467,25 @@ fun BrowserScreen(
                         ),
                 )
             }
+        }
+
+        // "Save password?" / "Sign in as" (owner, v1.86): above the bar, or above the keyboard
+        // while typing into the page.
+        activeTab?.let { tab ->
+            val loginPrompt by tab.loginPrompt.collectAsState()
+            LoginPromptCard(
+                prompt = loginPrompt.takeIf { loaded && !homeLike && !overlayOpen },
+                onAnswer = tab::answerLoginPrompt,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .then(
+                        if (barVisible) {
+                            Modifier.padding(bottom = with(LocalDensity.current) { barHeightPx.toDp() })
+                        } else {
+                            Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+                        },
+                    ),
+            )
         }
 
         PageMenu(

@@ -571,3 +571,12 @@ Checked by Claude on Wikipedia: pulling at the top moves the page down with the 
 - [ ] Scrolled down a page: pulling down just scrolls up, as before.
 - [ ] Google Maps / a carousel / a page with its own scrolling box: dragging there does what the page wants (no reload).
 - [ ] Pinch-zoom at the top of a page still works.
+
+### Passwords 1: save and fill (v1.86)
+Checked by Claude with a fake login page: the save card after signing in, autofill on the next visit, the "Sign in as" picker with two accounts (above the keyboard), and that the stored file has no readable username or password (AES-GCM, key in Keystore).
+- [ ] Sign in on a real site: "Save password for site?" appears above the bar with Never / Not now / Save.
+- [ ] Next visit: the form is filled in (yellow fields).
+- [ ] Sign in with a changed password: the card says "Update password for site?".
+- [ ] Two accounts on one site: tapping the username field shows "Sign in to site as" with both; picking one fills it.
+- [ ] Never: that site doesn't ask again.
+- [ ] Nothing new shows in Gboard's strip from Google (that stays as before).

@@ -1,19 +1,17 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What Android may copy in a Google backup or to a new phone. Saved passwords (passwords.db) are
+  never included: they're encrypted with a key that stays in this phone's Keystore anyway.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="database" path="passwords.db" />
+        <exclude domain="database" path="passwords.db-wal" />
+        <exclude domain="database" path="passwords.db-shm" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="database" path="passwords.db" />
+        <exclude domain="database" path="passwords.db-wal" />
+        <exclude domain="database" path="passwords.db-shm" />
     </device-transfer>
-    -->
 </data-extraction-rules>

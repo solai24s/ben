@@ -1,5 +1,6 @@
 package com.example.ben.engine
 
+import com.example.ben.data.passwords.PasswordStore
 import com.example.ben.theme.ThemeMode
 import android.content.Context
 import android.content.pm.ApplicationInfo
@@ -60,6 +61,9 @@ object GeckoEngine {
             // Light/dark for websites (prefers-color-scheme) follows Ben's Mode (Customisation):
             // Light, Dark, or the phone's setting for System.
             .preferredColorScheme(colorScheme(appPrefs.current.themeMode))
+            // Ben's password manager (Autofill and passwords): the engine finds login forms and
+            // fills them from PasswordStore.
+            .loginAutofillEnabled(appPrefs.current.savePasswords)
             // Page and extension console messages go to logcat in debug builds only (on the phone).
             .consoleOutput(appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
             .aboutConfigEnabled(false)
@@ -67,6 +71,8 @@ object GeckoEngine {
             .build()
         return GeckoRuntime.create(appContext, settings).also { runtime ->
             BenHelper.install(runtime)
+            runtime.autocompleteStorageDelegate =
+                PasswordStore.get(appContext).storageDelegate { appPrefs.current.savePasswords }
             UBlock.install(runtime, SitePrefs.get(appContext), appPrefs)
             // Global Site Settings changed: apply to the engine. Open tabs pick it up on their
             // next load (SPEC_PART2 §3).
@@ -87,6 +93,14 @@ object GeckoEngine {
                     .distinctUntilChanged()
                     .drop(1)
                     .collect { runtime.settings.setLocales(it.toTypedArray()) }
+            }
+            // Save and fill passwords switched on or off.
+            scope.launch {
+                appPrefs.settings
+                    .map { it.savePasswords }
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .collect { runtime.settings.setLoginAutofillEnabled(it) }
             }
             // Mode changed: pages switch their light/dark look.
             scope.launch {

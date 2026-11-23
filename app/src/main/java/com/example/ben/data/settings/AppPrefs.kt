@@ -54,6 +54,8 @@ class AppPrefs private constructor(context: Context) {
 
     fun setHapticFeedback(on: Boolean) = change({ copy(hapticFeedback = on) }) { it[HAPTICS] = on }
 
+    fun setSavePasswords(on: Boolean) = change({ copy(savePasswords = on) }) { it[SAVE_PASSWORDS] = on }
+
     fun setShowStatusBar(on: Boolean) = change({ copy(showStatusBar = on) }) { it[STATUS_BAR] = on }
 
     fun setThemeMode(mode: ThemeMode) = change({ copy(themeMode = mode) }) { it[THEME_MODE] = mode.key }
@@ -95,6 +97,7 @@ class AppPrefs private constructor(context: Context) {
             globalSwitches = SiteSwitch.entries.associateWith { p[globalKey(it)] ?: it.defaultOn },
             languages = p[LANGUAGES]?.split(",")?.filter { it.isNotBlank() } ?: defaults.languages,
             primaryLanguage = p[PRIMARY_LANGUAGE] ?: defaults.primaryLanguage,
+            savePasswords = p[SAVE_PASSWORDS] ?: defaults.savePasswords,
         )
     }
 
@@ -111,6 +114,7 @@ class AppPrefs private constructor(context: Context) {
         private val THEME_FAMILY = stringPreferencesKey("theme_family_id")
         private val LANGUAGES = stringPreferencesKey("languages")
         private val PRIMARY_LANGUAGE = stringPreferencesKey("primary_language")
+        private val SAVE_PASSWORDS = booleanPreferencesKey("save_passwords")
         private fun globalKey(switch: SiteSwitch) = booleanPreferencesKey("global/" + switch.name)
 
         @Volatile

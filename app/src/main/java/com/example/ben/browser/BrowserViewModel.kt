@@ -1,5 +1,6 @@
 package com.example.ben.browser
 
+import com.example.ben.data.passwords.PasswordStore
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.channels.Channel
 import com.example.ben.R
@@ -70,6 +71,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         externalApps = ExternalApps(application),
         downloads = Downloads(application) { _messages.tryEmit(it) },
         errorPages = ErrorPages(application),
+        passwords = PasswordStore.get(application),
+        savePasswords = { appPrefs.current.savePasswords },
     )
 
     val tabs: StateFlow<List<BrowserTab>> = tabManager.tabs

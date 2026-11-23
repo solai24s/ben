@@ -1,5 +1,6 @@
 package com.example.ben.browser
 
+import com.example.ben.data.passwords.PasswordStore
 import org.mozilla.geckoview.WebRequest
 import org.mozilla.geckoview.GeckoWebExecutor
 import android.os.Handler
@@ -57,6 +58,8 @@ class TabManager(
     private val externalApps: ExternalApps,
     private val downloads: Downloads,
     private val errorPages: ErrorPages,
+    private val passwords: PasswordStore,
+    private val savePasswords: () -> Boolean,
 ) {
     private val tabDao = database.tabDao()
     private val archiveDao = database.archiveDao()
@@ -261,6 +264,8 @@ class TabManager(
         linkAction = ::linkAction,
         onDownload = downloads::save,
         errorPage = errorPages::uriFor,
+        passwords = passwords,
+        savePasswords = savePasswords,
     )
 
     /**

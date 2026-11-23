@@ -24,6 +24,8 @@ data class AppSettings(
     val languages: List<String> = emptyList(),
     /** The primary language (✓): the translate target. Empty = the first of [languages]. */
     val primaryLanguage: String = "",
+    /** Autofill and passwords: Ben offers to save logins and fills them in (owner, v1.86). */
+    val savePasswords: Boolean = true,
 ) {
     fun isGloballyOn(switch: SiteSwitch): Boolean = globalSwitches[switch] ?: switch.defaultOn
 }
