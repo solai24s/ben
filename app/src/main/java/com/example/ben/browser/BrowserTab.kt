@@ -1,5 +1,7 @@
 package com.example.ben.browser
 
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import com.example.ben.data.SitePrefs
 import com.example.ben.data.SiteSwitch
@@ -119,7 +121,8 @@ class BrowserTab(
         session.close()
         engineOpensSession = false
         session = newSession()
-        _state.update { it.copy(isLoading = false, progress = 0, scrolledDown = false) }
+        stopSlowTimers()
+        _state.update { it.copy(isLoading = false, progress = 0, scrolledDown = false, slowLoad = SlowLoad.None) }
     }
 
     /** Marks the tab as just used (for "reopen the last tab" and the tab-stack button). */
@@ -136,6 +139,49 @@ class BrowserTab(
     fun goForward() = session.goForward()
     fun reload() = session.reload()
     fun stop() = session.stop()
+
+    companion object {
+        /** Nothing shown this long after a page starts: offer Try again (it keeps loading). */
+        const val SLOW_AFTER_MS = 15_000L
+
+        /** Nothing shown this long: stop and show the "took too long" screen. */
+        const val TIMEOUT_AFTER_MS = 45_000L
+    }
+
+    // Slow pages (owner, v1.83): from each page start until the page first paints something.
+    private val slowTimers = Handler(Looper.getMainLooper())
+    private val markSlow = Runnable {
+        _state.update { if (it.isLoading) it.copy(slowLoad = SlowLoad.Slow) else it }
+    }
+    private val markTimedOut = Runnable {
+        if (!_state.value.isLoading) return@Runnable
+        session.stop()
+        _state.update { it.copy(slowLoad = SlowLoad.TimedOut, isLoading = false, progress = 0) }
+    }
+
+    private fun startSlowTimers(url: String) {
+        stopSlowTimers()
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return
+        slowTimers.postDelayed(markSlow, SLOW_AFTER_MS)
+        slowTimers.postDelayed(markTimedOut, TIMEOUT_AFTER_MS)
+    }
+
+    private fun stopSlowTimers() {
+        slowTimers.removeCallbacks(markSlow)
+        slowTimers.removeCallbacks(markTimedOut)
+    }
+
+    /** Try again on a slow or timed-out load: start loading the same address afresh. */
+    fun retrySlowLoad() {
+        val url = _state.value.loadingUrl ?: _state.value.url
+        _state.update { it.copy(slowLoad = SlowLoad.None) }
+        if (url.isNotEmpty()) load(url)
+    }
+
+    /** Hides the "took too long" screen, showing whatever the tab had before. */
+    fun dismissTimedOut() {
+        _state.update { it.copy(slowLoad = SlowLoad.None, loadingUrl = null) }
+    }
 
     /** Pauses/resumes the page (timers, video, rendering). */
     fun setActive(active: Boolean) {
@@ -269,7 +315,8 @@ class BrowserTab(
                 // The engine reports: page start, this, page stop, then the (failed) address and the
                 // error page's title. Only a page that finishes loading clears the flag (a page
                 // start doesn't: Try again would otherwise slip the address into History).
-                _state.update { it.copy(isError = true) }
+                stopSlowTimers()
+                _state.update { it.copy(isError = true, slowLoad = SlowLoad.None) }
                 return GeckoResult.fromValue(errorPage(error, uri))
             }
 
@@ -304,6 +351,7 @@ class BrowserTab(
         session.progressDelegate = object : ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
                 everStarted = true
+                startSlowTimers(url)
                 // Clear the old title so it isn't saved against the new page's address.
                 _state.update {
                     it.copy(
@@ -313,6 +361,8 @@ class BrowserTab(
                         scrolledDown = false,
                         pageLanguage = null,
                         isTranslated = false,
+                        slowLoad = SlowLoad.None,
+                        loadingUrl = url,
                     )
                 }
                 lastScrollY = null
@@ -323,7 +373,11 @@ class BrowserTab(
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {
-                _state.update { it.copy(isLoading = false, progress = 100, isError = it.isError && !success) }
+                stopSlowTimers()
+                _state.update {
+                    if (it.slowLoad == SlowLoad.TimedOut) return@update it.copy(isLoading = false)
+                    it.copy(isLoading = false, progress = 100, isError = it.isError && !success, slowLoad = SlowLoad.None, loadingUrl = null)
+                }
             }
 
             // The tab's back/forward history, saved so the tab can be restored later.
@@ -335,6 +389,12 @@ class BrowserTab(
         session.contentDelegate = object : ContentDelegate {
             override fun onTitleChange(session: GeckoSession, title: String?) {
                 _state.update { it.copy(title = title.orEmpty()) }
+            }
+
+            // The page has shown something: it isn't a blank slow load any more.
+            override fun onFirstContentfulPaint(session: GeckoSession) {
+                stopSlowTimers()
+                _state.update { if (it.slowLoad == SlowLoad.Slow) it.copy(slowLoad = SlowLoad.None) else it }
             }
 
             // The page wants the bottom bar back (e.g. it focused an input).

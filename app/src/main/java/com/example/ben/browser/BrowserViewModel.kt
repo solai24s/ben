@@ -260,6 +260,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun goForward() = activeTab.value?.goForward()
     fun reload() = activeTab.value?.reload()
     fun stop() = activeTab.value?.stop()
+    fun retrySlowLoad() = activeTab.value?.retrySlowLoad()
+    fun dismissTimedOut() = activeTab.value?.dismissTimedOut()
     /**
      * Ben came to the foreground (true) or left it (false). Pauses/resumes the page; leaving
      * counts as the last use of the current tab, and coming back archives inactive tabs.

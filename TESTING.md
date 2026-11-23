@@ -555,3 +555,11 @@ Ben was reinstalled as a debug build (the phone had the release build, which can
 - [ ] Every settings screen (App Settings, Global Site Settings, Customisation, Search Engines, Languages, Add Language, Archive Inactive Tabs, Clear Browsing Data): the first section sits close under the big title, not floating far below it.
 - [ ] Scroll a long screen: the title still shrinks into the top bar smoothly, and nothing is cut off (letters like g/y in the title aren't clipped).
 - [ ] Languages: "English / India" lines up with the "Add Language" text, not against the card's corner.
+
+### Slow pages: notice at 15s, "took too long" at 45s (v1.83)
+Checked by Claude with a deliberately slow test server: a 25s page shows the notice at 15s and it goes when the page arrives; a 90s page shows the "took too long" screen at 45s; Try again starts loading again; Back on that screen (tab with no earlier page) opens the switcher.
+- [ ] On slow internet (or a far-away site), a page that shows nothing for 15s gets a "Taking longer than usual… Try again" pill above the bar. It keeps loading; the pill goes as soon as the page shows something.
+- [ ] Try again on the pill reloads the address you were opening (not the previous page).
+- [ ] After 45s with nothing shown: the "This site took too long" screen, with the site's name and Try again.
+- [ ] Back on that screen: you're back on the page you came from (or the switcher, for a fresh tab).
+- [ ] A slow page that shows its first bits early (a heavy news site) never gets the pill.

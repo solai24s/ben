@@ -4,6 +4,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowCompat
 import android.app.Activity
+import com.example.ben.browser.SlowLoad
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import com.example.ben.ReturnTrip
@@ -263,6 +264,12 @@ fun BrowserScreen(
     val overlayOpen = searchOpen || menuOpen || findOpen
     // Back closes Find (Arc). Declared after the page's Back, so it goes first.
     BackHandler(enabled = findOpen) { closeFind() }
+    // Back on the "took too long" screen: back to what the tab showed before (a tab with
+    // nothing before it goes to the switcher, like Back on an empty page).
+    BackHandler(enabled = page.slowLoad == SlowLoad.TimedOut && !overlayOpen && !homeLike) {
+        viewModel.dismissTimedOut()
+        if (page.isBlank) openSwitcher()
+    }
     val typingInPage = WindowInsets.isImeVisible && !overlayOpen && !homeLike
     val barVisible = !overlayOpen && !typingInPage && (homeLike || page.isBlank || !page.scrolledDown)
     var barHeightPx by remember { mutableIntStateOf(0) } // includes the navigation bar area
@@ -344,6 +351,10 @@ fun BrowserScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+            // A page that showed nothing for 45s and was stopped (owner, v1.83).
+            if (activeTab != null && page.slowLoad == SlowLoad.TimedOut) {
+                TimedOutPage(url = page.loadingUrl, onRetry = viewModel::retrySlowLoad)
+            }
             BarSwipeOverlay(barSwipe, viewModel.thumbnails)
             // Long-press on a link or an image (switch-over item 6).
             activeTab?.let { tab ->
@@ -383,6 +394,11 @@ fun BrowserScreen(
                     .align(Alignment.BottomCenter)
                     .offset { IntOffset(0, barOffsetPx.value.roundToInt()) },
             ) {
+                // A page that has shown nothing for 15s: Try again (it keeps loading meanwhile).
+                SlowLoadNotice(
+                    visible = page.slowLoad == SlowLoad.Slow && activeTab != null && !homeLike && !overlayOpen,
+                    onRetry = viewModel::retrySlowLoad,
+                )
                 // When the bar is hidden the loading bar stays visible at the bottom edge.
                 // (With the page menu open, the loading bar moves to the menu's top edge.)
                 LoadingBar(progress = page.progress, isLoading = page.isLoading && !homeLike && !menuOpen)

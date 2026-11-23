@@ -138,4 +138,7 @@
     <string name="ben_error_harmful_message">This site is known for phishing or harmful software, so Ben didn\'t open it.</string>
     <string name="ben_error_other_title">Can\'t open this page</string>
     <string name="ben_error_other_message">Something went wrong while loading it.</string>
+    <string name="slow_load_notice">Taking longer than usual…</string>
+    <string name="slow_load_timed_out_title">This site took too long</string>
+    <string name="slow_load_timed_out_message">Nothing arrived for 45 seconds. Your connection may be slow, or the site may be busy.</string>
 </resources>

@@ -21,7 +21,18 @@ data class PageState(
     val topColor: Int? = null,
     /** The page couldn't load and Ben's error page is showing (kept out of History). */
     val isError: Boolean = false,
+    /** How a load that hasn't shown anything yet is doing (see [SlowLoad]). */
+    val slowLoad: SlowLoad = SlowLoad.None,
+    /** The address being loaded (from the page start), before it replaces [url]; null when idle. */
+    val loadingUrl: String? = null,
 ) {
     /** True before anything has been loaded (shows the empty placeholder). */
     val isBlank: Boolean get() = url.isEmpty() || url == "about:blank"
 }
+
+/**
+ * A page that shows nothing for a long time (slow internet): after [BrowserTab.SLOW_AFTER_MS] Ben
+ * offers Try again while it keeps loading ([Slow]); after [BrowserTab.TIMEOUT_AFTER_MS] it stops
+ * the load and shows its "took too long" screen ([TimedOut]).
+ */
+enum class SlowLoad { None, Slow, TimedOut }
