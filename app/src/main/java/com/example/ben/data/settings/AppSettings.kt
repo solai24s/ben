@@ -19,11 +19,11 @@ data class AppSettings(
     /** Customisation → Themes: the selected family ("dynamic", a built-in id or a custom UUID). Classic on a fresh install (owner). */
     val themeFamilyId: String = CLASSIC_ID,
     /** Global Site Settings: the default for every site without its own value. All ON. */
-    val globalSwitches: Map<SiteSwitch, Boolean> = SiteSwitch.entries.associateWith { true },
+    val globalSwitches: Map<SiteSwitch, Boolean> = SiteSwitch.entries.associateWith { it.defaultOn },
     /** Preferred languages as BCP 47 tags ("en-IN"), in order. Empty = the phone's language. */
     val languages: List<String> = emptyList(),
     /** The primary language (✓): the translate target. Empty = the first of [languages]. */
     val primaryLanguage: String = "",
 ) {
-    fun isGloballyOn(switch: SiteSwitch): Boolean = globalSwitches[switch] ?: true
+    fun isGloballyOn(switch: SiteSwitch): Boolean = globalSwitches[switch] ?: switch.defaultOn
 }

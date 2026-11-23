@@ -67,7 +67,7 @@ Untick everything and go through it on the phone. Do it once in a dark theme and
 - [ ] Accessibility > Remove animations: everything is instant, nothing hangs.
 - [ ] No buzz fires twice for one action.
 - [ ] Ads are blocked (e.g. a news site); cookie banners hidden; switches in Site Settings undo that per site.
-- [ ] Force Dark darkens light pages in dark mode only.
+- [ ] Force Dark is off by default; switched on (globally or per site) it darkens light pages in dark mode only.
 
 ---
 
@@ -543,3 +543,10 @@ To check yourself:
 ### Light grey bar; History only for loaded pages (v1.78-1.79)
 - [ ] Light mode (any theme): the bottom bar is a light grey with a white + pill; on white websites the bar is clearly separate. Dark mode looks as before.
 - [ ] Open a made-up address (http://nothing.invalid), close Ben fully and reopen it: the address is still not in History. Normal pages still appear in History.
+
+### Force Dark off by default (v1.80)
+Ben was reinstalled as a debug build (the phone had the release build, which can't be updated by debug builds), so tabs, pins and settings start fresh.
+- [ ] App Settings > Global Site Settings: Force Dark Theme is off on a fresh install.
+- [ ] Dark mode: sites with their own dark theme (github.com, google.com, YouTube) show it; plain white sites (info.cern.ch) stay white.
+- [ ] Mode set to Light: those same sites show their light theme.
+- [ ] Switch Force Dark on for one site in Site Settings: that site goes dark; other sites don't.

@@ -92,7 +92,7 @@ class AppPrefs private constructor(context: Context) {
             // A missing family falls back to Classic when drawn (ThemeRepository.resolve),
             // without overwriting the saved id.
             themeFamilyId = p[THEME_FAMILY] ?: defaults.themeFamilyId,
-            globalSwitches = SiteSwitch.entries.associateWith { p[globalKey(it)] ?: true },
+            globalSwitches = SiteSwitch.entries.associateWith { p[globalKey(it)] ?: it.defaultOn },
             languages = p[LANGUAGES]?.split(",")?.filter { it.isNotBlank() } ?: defaults.languages,
             primaryLanguage = p[PRIMARY_LANGUAGE] ?: defaults.primaryLanguage,
         )

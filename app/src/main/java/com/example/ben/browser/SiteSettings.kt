@@ -6,5 +6,5 @@ data class SiteSettings(
     val blockAds: Boolean = true,
     val blockCookieBanners: Boolean = true,
     val blockTrackers: Boolean = true,
-    val forceDark: Boolean = true,
+    val forceDark: Boolean = false,
 )
