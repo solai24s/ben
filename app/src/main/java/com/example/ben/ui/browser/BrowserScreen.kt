@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowCompat
 import android.app.Activity
 import com.example.ben.browser.SlowLoad
+import androidx.compose.ui.geometry.Size
+import com.example.ben.ui.common.rememberHaptics
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import com.example.ben.ReturnTrip
@@ -136,6 +138,8 @@ fun BrowserScreen(
     val barSwipe = rememberBarSwipe()
     // Where the finger last went down on the page (the long-press menu opens there).
     var lastTouch by remember { mutableStateOf<Offset?>(null) }
+    val pull = rememberPullToReloadState()
+    val pullHaptics = rememberHaptics()
     // + pulses when a page gets pinned (Arc: up to 1.2 on its spring, back over 1s).
     val plusPulse = remember { Animatable(1f) }
     var pageBounds by remember { mutableStateOf<Rect?>(null) }
@@ -341,16 +345,28 @@ fun BrowserScreen(
                             event.changes.firstOrNull { it.pressed && !it.previousPressed }?.let { lastTouch = it.position }
                         }
                     }
-                },
+                }
+                // While pulled down, the gap above the page takes the page's top colour (it looks stretched).
+                .drawBehind { if (pull.offset.value > 0f) drawRect(stripColor, size = Size(size.width, pull.offset.value)) }
+                // Pull down at the top of the page to reload (owner, v1.84).
+                .pullToReload(
+                    state = pull,
+                    enabled = activeTab != null && !homeLike && !overlayOpen && !page.isBlank &&
+                        page.slowLoad != SlowLoad.TimedOut,
+                    canPull = { (geckoView as? PullAwareGeckoView)?.canPullDown == true },
+                    haptics = pullHaptics,
+                    onReload = { viewModel.reload() },
+                ),
         ) {
             activeTab?.let { tab ->
                 GeckoPage(
                     session = tab.session,
                     onViewChanged = { geckoView = it },
                     onOutgoingCaptured = viewModel::saveThumbnailOf,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().pulledBy(pull),
                 )
             }
+            PullToReloadIndicator(pull, Modifier.align(Alignment.TopCenter))
             // A page that showed nothing for 45s and was stopped (owner, v1.83).
             if (activeTab != null && page.slowLoad == SlowLoad.TimedOut) {
                 TimedOutPage(url = page.loadingUrl, onRetry = viewModel::retrySlowLoad)

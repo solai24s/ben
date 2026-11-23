@@ -33,7 +33,7 @@ fun GeckoPage(
     AndroidView(
         modifier = modifier,
         factory = { context ->
-            GeckoView(context).apply {
+            PullAwareGeckoView(context).apply {
                 coverUntilFirstPaint(coverColor)
                 setSession(session)
             }.also(onViewChanged)
