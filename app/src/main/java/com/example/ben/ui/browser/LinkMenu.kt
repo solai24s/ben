@@ -62,6 +62,7 @@ fun LinkMenuOverlay(
     geckoView: GeckoView?,
     touch: () -> Offset?,
     onOpenInNewTab: (String) -> Unit,
+    onPinAsTab: (link: String, text: String?) -> Unit,
     onDownloadImage: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -111,6 +112,14 @@ fun LinkMenuOverlay(
                         leadingIcon = { Icon(painterResource(R.drawable.ic_open_in_new), null) },
                         onClick = {
                             onOpenInNewTab(link)
+                            onDismiss()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.pin_as_tab)) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_pin), null) },
+                        onClick = {
+                            onPinAsTab(link, menu.text)
                             onDismiss()
                         },
                     )

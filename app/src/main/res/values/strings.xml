@@ -187,6 +187,9 @@
     <string name="delete_password">Delete password</string>
     <string name="delete_password_body">Delete the saved password for %1$s?</string>
     <string name="password_deleted">Password deleted</string>
+    <string name="pin_as_tab">Pin as tab</string>
+    <string name="pinned_link">Pinned</string>
+    <string name="already_pinned">Already pinned</string>
     <string name="import_passwords">Import passwords</string>
     <string name="import_passwords_subtitle">From a CSV file exported from Google Password Manager, Chrome, Firefox, Safari, Edge, Bitwarden…</string>
     <string name="import_not_a_password_file">That file doesn\'t look like exported passwords (a CSV file with web address and password columns).</string>

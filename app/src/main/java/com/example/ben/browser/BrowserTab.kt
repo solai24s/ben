@@ -509,7 +509,10 @@ class BrowserTab(
                 val image = element.srcUri?.takeIf { element.type == ContentDelegate.ContextElement.TYPE_IMAGE }
                 val link = element.linkUri
                 if (link == null && image == null) return
-                _linkMenu.value = LinkMenu(screenX.toFloat(), screenY.toFloat(), link, image)
+                // The link's words (for "Pin as tab"): its text, else its title or image description.
+                val text = listOf(element.linkText, element.title, element.altText)
+                    .firstNotNullOfOrNull { it?.replace(Regex("\\s+"), " ")?.trim()?.takeIf(String::isNotEmpty) }
+                _linkMenu.value = LinkMenu(screenX.toFloat(), screenY.toFloat(), link, image, text)
             }
 
             // The page called window.close().
@@ -630,4 +633,4 @@ class BrowserTab(
 private const val RESIZE_SCROLL_IGNORE_MS = 400L
 
 /** A long-pressed link and/or image, and where (px, in the page view's coordinates). */
-data class LinkMenu(val x: Float, val y: Float, val link: String?, val image: String?)
+data class LinkMenu(val x: Float, val y: Float, val link: String?, val image: String?, val text: String? = null)

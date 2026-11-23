@@ -382,6 +382,17 @@ fun BrowserScreen(
                     geckoView = geckoView,
                     touch = { lastTouch },
                     onOpenInNewTab = viewModel::openLinkInBackground,
+                    // Pinned: the + pulses, as when pinning from the page menu.
+                    onPinAsTab = { link, text ->
+                        viewModel.pinLink(link, text) { pinned ->
+                            if (pinned) {
+                                scope.launch {
+                                    plusPulse.animateTo(1.2f, BenMotion.arc())
+                                    plusPulse.animateTo(1f, BenMotion.tween(durationMillis = 1000))
+                                }
+                            }
+                        }
+                    },
                     onDownloadImage = viewModel::downloadImage,
                     onDismiss = tab::dismissLinkMenu,
                 )

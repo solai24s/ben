@@ -599,3 +599,9 @@ Claude checked the settings screen's look on the phone (v1.87) and ran unit test
 - [ ] The top strip above a force-darkened page matches its grey.
 - [ ] Customisation: Sunset, Blush, Midnight, Forest, Lavender in dark mode: backgrounds and cards are near-black greys with only a hint of colour; accents are softer. Light mode: off-white backgrounds, not peach/pink/lilac.
 - [ ] Classic, Mono and Dynamic look exactly as before.
+
+### Pin as tab in the long-press menu (v1.90)
+- [ ] Long-press a link: "Pin as tab" sits between Open in new tab and Copy link address.
+- [ ] Tap it: "Pinned", the + pulses, and the search card's Pinned row has the link, named after the link's words (or the site).
+- [ ] A Google search result: the pin opens the real site, not a google.com/url redirect.
+- [ ] The same link again: "Already pinned", no second tile.

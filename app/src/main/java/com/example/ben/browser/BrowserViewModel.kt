@@ -1,5 +1,6 @@
 package com.example.ben.browser
 
+import kotlinx.coroutines.flow.first
 import com.example.ben.data.passwords.PasswordStore
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.channels.Channel
@@ -256,6 +257,25 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         _messages.tryEmit(getApplication<Application>().getString(R.string.opened_in_new_tab))
     }
 
+    /**
+     * Long-press menu: "Pin as tab" (owner, v1.90). Pins the link (unwrapped if it's a search
+     * engine's redirect) under the link's words, or its site's name. Returns false if it was
+     * already pinned.
+     */
+    fun pinLink(url: String, text: String?, onDone: (pinned: Boolean) -> Unit) {
+        val target = LinkRedirects.unwrap(url)
+        val title = text?.take(PIN_TITLE_MAX)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: SitePrefs.hostOf(target)?.removePrefix("www.")
+            ?: target
+        viewModelScope.launch {
+            val already = pinDao.isPinned(target).first()
+            if (!already) pinDao.upsert(PinEntity(url = target, title = title, position = System.currentTimeMillis()))
+            val app = getApplication<Application>()
+            _messages.tryEmit(app.getString(if (already) R.string.already_pinned else R.string.pinned_link))
+            onDone(!already)
+        }
+    }
+
     /** Long-press menu: save an image to Downloads. */
     fun downloadImage(url: String) = tabManager.download(url)
 
@@ -320,3 +340,6 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         tabManager.shutdown()
     }
 }
+
+/** Longest pin title taken from a link's text. */
+private const val PIN_TITLE_MAX = 80
