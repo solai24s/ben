@@ -19,3 +19,6 @@ local.properties
 *.keystore
 keystore.properties
 .ben-signing/
+
+# Notes about the decompiled Arc app: kept on this PC only, never uploaded
+docs/arc-*.md
